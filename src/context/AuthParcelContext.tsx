@@ -10,6 +10,7 @@ import {
   ClientMonthlyStat,
   ClientReportSummary,
   UserRole,
+  WorkspaceId,
 } from '../types';
 import { ROUTE_LOCATIONS } from '../data/locations';
 import {
@@ -95,9 +96,38 @@ const DEFAULT_STATUS_NOTES: Record<string, string> = {
   delivered: 'Successfully delivered hand-to-hand to recipient. Payment collected.',
 };
 
-function isVerifiedAdminFirebaseUser(fbUser: FirebaseUser | null): boolean {
+export function isVerifiedAdminFirebaseUser(fbUser: FirebaseUser | null): boolean {
   if (!fbUser || !fbUser.email || !fbUser.emailVerified) return false;
   return ADMIN_EMAILS.includes(fbUser.email.toLowerCase().trim());
+}
+
+export function resolveAuthorizedWorkspaces(role: UserRole): WorkspaceId[] {
+  return role === 'admin' || role === 'team' ? ['admin', 'customer'] : ['customer'];
+}
+
+export function resolveEffectiveUserProfile(
+  fbUser: FirebaseUser,
+  persistedProfile: UserProfile
+): UserProfile {
+  const persistedRole: UserRole =
+    persistedProfile.role === 'admin' || persistedProfile.role === 'team'
+      ? persistedProfile.role
+      : 'customer';
+  const effectiveRole: UserRole =
+    persistedRole === 'admin' || persistedRole === 'team'
+      ? persistedRole
+      : isVerifiedAdminFirebaseUser(fbUser)
+        ? 'admin'
+        : 'customer';
+
+  if (effectiveRole === persistedProfile.role) {
+    return persistedProfile;
+  }
+
+  return {
+    ...persistedProfile,
+    role: effectiveRole,
+  };
 }
 
 function sanitizeHistoryForPublic(history: ParcelStatusHistory[]): ParcelStatusHistory[] {
@@ -189,6 +219,7 @@ function generateTrackingCode(): string {
 
 interface AuthParcelContextType {
   currentUser: UserProfile | null;
+  authorizedWorkspaces: WorkspaceId[];
   authLoading: boolean;
   parcelsLoaded: boolean;
   parcels: ParcelItem[];
@@ -231,7 +262,9 @@ interface AuthParcelContextType {
 
 const AuthParcelContext = createContext<AuthParcelContextType | undefined>(undefined);
 
-async function upsertUserProfileInFirestore(
+const inFlightProfileSyncs = new Map<string, Promise<UserProfile>>();
+
+async function executeUserProfileUpsert(
   fbUser: FirebaseUser,
   overrides?: {
     name?: string;
@@ -240,7 +273,6 @@ async function upsertUserProfileInFirestore(
   }
 ): Promise<UserProfile> {
   const userRef = doc(db, 'users', fbUser.uid);
-  const isVerifiedOwner = isVerifiedAdminFirebaseUser(fbUser);
   const fallbackName =
     clampString(overrides?.name || fbUser.displayName || fbUser.email?.split('@')[0], 120) ||
     'Merchant';
@@ -262,7 +294,7 @@ async function upsertUserProfileInFirestore(
   }
 
   if (!snapExists || !existingData) {
-    const createdProfile: UserProfile = stripUndefined<UserProfile>({
+    const minimalSafeProfile: UserProfile = stripUndefined<UserProfile>({
       id: fbUser.uid,
       name: fallbackName,
       email: fbUser.email ? clampString(fbUser.email, 200) : undefined,
@@ -270,26 +302,23 @@ async function upsertUserProfileInFirestore(
       businessName: clampString(overrides?.businessName, 200),
       city: 'Jalna',
       defaultAddress: '',
-      role: isVerifiedOwner ? 'admin' : 'customer',
+      role: 'customer',
       avatarUrl: fbUser.photoURL ? clampString(fbUser.photoURL, 1000) : undefined,
       createdAt: new Date().toISOString(),
     });
 
     try {
-      await setDoc(userRef, createdProfile);
+      await setDoc(userRef, minimalSafeProfile);
     } catch (err: any) {
       if (err?.code === 'permission-denied') {
         handleFirestoreError(err, OperationType.CREATE, `users/${fbUser.uid}`);
       }
       throw err;
     }
-    return createdProfile;
+    return resolveEffectiveUserProfile(fbUser, minimalSafeProfile);
   }
 
   const patch: Record<string, unknown> = {};
-  if (isVerifiedOwner && existingData.role !== 'admin') {
-    patch.role = 'admin';
-  }
   if (overrides?.name && clampString(overrides.name, 120)) {
     patch.name = clampString(overrides.name, 120);
   } else if ((!existingData.name || existingData.name === 'Merchant') && fallbackName !== 'Merchant') {
@@ -317,13 +346,41 @@ async function upsertUserProfileInFirestore(
       }
       throw err;
     }
-    return {
+    return resolveEffectiveUserProfile(fbUser, {
       ...existingData,
       ...(patch as Partial<UserProfile>),
-    };
+    });
   }
 
-  return existingData;
+  return resolveEffectiveUserProfile(fbUser, existingData);
+}
+
+async function upsertUserProfileInFirestore(
+  fbUser: FirebaseUser,
+  overrides?: {
+    name?: string;
+    phone?: string;
+    businessName?: string;
+  }
+): Promise<UserProfile> {
+  const existingInFlight = inFlightProfileSyncs.get(fbUser.uid);
+  if (existingInFlight && !overrides) {
+    return existingInFlight;
+  }
+
+  const task = (async () => {
+    if (existingInFlight) {
+      await existingInFlight.catch(() => undefined);
+    }
+    return executeUserProfileUpsert(fbUser, overrides);
+  })().finally(() => {
+    if (inFlightProfileSyncs.get(fbUser.uid) === task) {
+      inFlightProfileSyncs.delete(fbUser.uid);
+    }
+  });
+
+  inFlightProfileSyncs.set(fbUser.uid, task);
+  return task;
 }
 
 export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -336,6 +393,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   parcelsRef.current = parcels;
 
   const suppressAuthSyncRef = useRef<boolean>(false);
+  const googleSignInPromiseRef = useRef<Promise<UserProfile | null> | null>(null);
 
   useEffect(() => {
     try {
@@ -537,17 +595,39 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, [currentUser?.id, currentUser?.role]);
 
   const signInWithGoogle = async (): Promise<UserProfile | null> => {
-    const result = await signInWithPopup(auth, googleProvider);
-    const profile = await upsertUserProfileInFirestore(result.user);
-    setCurrentUser(profile);
-    return profile;
+    if (googleSignInPromiseRef.current) {
+      return googleSignInPromiseRef.current;
+    }
+
+    const run = (async () => {
+      suppressAuthSyncRef.current = true;
+      try {
+        const result = await signInWithPopup(auth, googleProvider);
+        const profile = await upsertUserProfileInFirestore(result.user);
+        setCurrentUser(profile);
+        setAuthLoading(false);
+        return profile;
+      } finally {
+        suppressAuthSyncRef.current = false;
+        googleSignInPromiseRef.current = null;
+      }
+    })();
+
+    googleSignInPromiseRef.current = run;
+    return run;
   };
 
   const signInWithEmail = async (email: string, pass: string): Promise<UserProfile | null> => {
-    const cred = await signInWithEmailAndPassword(auth, email.trim(), pass);
-    const profile = await upsertUserProfileInFirestore(cred.user);
-    setCurrentUser(profile);
-    return profile;
+    suppressAuthSyncRef.current = true;
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), pass);
+      const profile = await upsertUserProfileInFirestore(cred.user);
+      setCurrentUser(profile);
+      setAuthLoading(false);
+      return profile;
+    } finally {
+      suppressAuthSyncRef.current = false;
+    }
   };
 
   const signUpWithEmail = async (
@@ -582,6 +662,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const logout = async () => {
+    googleSignInPromiseRef.current = null;
     await signOut(auth);
     setCurrentUser(null);
     setParcels([]);
@@ -959,8 +1040,8 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (!auth.currentUser || currentUser?.role !== 'admin') {
         throw new Error('Only verified administrators can update user roles.');
       }
-      if (targetUid === currentUser.id && nextRole !== 'admin') {
-        throw new Error('You cannot remove your own admin access.');
+      if (targetUid === currentUser.id) {
+        throw new Error('Users cannot modify their own role or permissions.');
       }
 
       const userRef = doc(db, 'users', targetUid);
@@ -1287,10 +1368,16 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   }, [parcels]);
 
+  const authorizedWorkspaces = React.useMemo<WorkspaceId[]>(() => {
+    if (!currentUser) return [];
+    return resolveAuthorizedWorkspaces(currentUser.role);
+  }, [currentUser]);
+
   return (
     <AuthParcelContext.Provider
       value={{
         currentUser,
+        authorizedWorkspaces,
         authLoading,
         parcelsLoaded,
         parcels,

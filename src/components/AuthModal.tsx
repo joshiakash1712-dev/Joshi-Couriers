@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { mapGoogleAuthError } from '../lib/authErrors';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -49,6 +50,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const { 
     currentUser, 
+    authorizedWorkspaces,
     signInWithGoogle, 
     signInWithEmail, 
     signUpWithEmail, 
@@ -71,26 +73,50 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   
   // Standardized UI Feedback & Loading States
   const [loading, setLoading] = useState(false);
+  const [loadingMethod, setLoadingMethod] = useState<'google' | 'email' | 'reset' | 'signout' | null>(null);
   const [loadingAction, setLoadingAction] = useState<string>('');
   const [feedback, setFeedback] = useState<AuthFeedback | null>(null);
   const [resetEmailSent, setResetEmailSent] = useState<boolean>(false);
 
-  // Accessible focus references
+  // Accessible focus & concurrency references
   const emailInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
+  const authInFlightRef = useRef<boolean>(false);
+  const wasOpenRef = useRef<boolean>(false);
+  const redirectTimerRef = useRef<number | null>(null);
 
-  // Synchronize view mode if user is already authenticated
+  // Clean up pending redirect timeout on unmount or close
   useEffect(() => {
-    if (isOpen) {
-      if (currentUser) {
-        setViewMode('workspace_select');
-      } else {
-        setViewMode('signin');
+    if (!isOpen && redirectTimerRef.current !== null) {
+      window.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
       }
+    };
+  }, [isOpen]);
+
+  // Synchronize view mode when opening modal without clobbering active login feedback
+  useEffect(() => {
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+
+    if (!isOpen) return;
+
+    if (justOpened) {
+      setViewMode(currentUser ? 'workspace_select' : 'signin');
       setFeedback(null);
       setResetEmailSent(false);
+      return;
     }
-  }, [isOpen, currentUser]);
+
+    if (currentUser && !authInFlightRef.current && redirectTimerRef.current === null && viewMode !== 'workspace_select') {
+      setViewMode('workspace_select');
+    }
+  }, [isOpen, currentUser, viewMode]);
 
   // Focus management on view mode switch
   useEffect(() => {
@@ -127,60 +153,51 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Clear feedback helper
   const clearFeedback = () => setFeedback(null);
 
+  const scheduleRoleRedirect = (role?: string) => {
+    if (redirectTimerRef.current !== null) {
+      window.clearTimeout(redirectTimerRef.current);
+    }
+    redirectTimerRef.current = window.setTimeout(() => {
+      redirectTimerRef.current = null;
+      if (onLoginSuccess) onLoginSuccess();
+      if (role === 'admin' || role === 'team') {
+        if (onOpenAdmin) onOpenAdmin();
+      } else {
+        if (onOpenCustomerParcels) onOpenCustomerParcels();
+      }
+      onClose();
+    }, 350);
+  };
+
   // Google Authentication
   const handleGoogleSignIn = async () => {
+    if (authInFlightRef.current || loading) return;
+    authInFlightRef.current = true;
     clearFeedback();
     setLoading(true);
+    setLoadingMethod('google');
     setLoadingAction('Connecting with Google...');
     try {
       const user = await signInWithGoogle();
       setFeedback({
         type: 'success',
         title: 'Authentication Successful',
-        message: 'Signed in successfully with Google account.'
+        message: 'Signed in successfully with your Google account.'
       });
-      setTimeout(() => {
-        if (onLoginSuccess) onLoginSuccess();
-        if (user?.role === 'admin') {
-          if (onOpenAdmin) onOpenAdmin();
-        } else {
-          if (onOpenCustomerParcels) onOpenCustomerParcels();
-        }
-        onClose();
-      }, 450);
+      scheduleRoleRedirect(user?.role);
     } catch (err: any) {
       console.error('Google Sign In error:', err);
-      if (err.code === 'auth/popup-closed-by-user') {
-        setFeedback({
-          type: 'error',
-          title: 'Sign In Cancelled',
-          message: 'The Google verification window was closed before completion. Please try again.',
-          field: 'general'
-        });
-      } else if (err.code === 'auth/popup-blocked') {
-        setFeedback({
-          type: 'error',
-          title: 'Popup Blocked',
-          message: 'Your browser prevented the Google login popup. Please enable popups or use email sign in.',
-          field: 'general'
-        });
-      } else if (err.code === 'auth/unauthorized-domain') {
-        setFeedback({
-          type: 'error',
-          title: 'Domain Not Authorized',
-          message: 'This preview domain is not in the authorized OAuth list. Please use email and password sign in.',
-          field: 'general'
-        });
-      } else {
-        setFeedback({
-          type: 'error',
-          title: 'Authentication Failed',
-          message: err.message || 'Could not complete Google authentication. Please try again.',
-          field: 'general'
-        });
-      }
+      const mapped = mapGoogleAuthError(err);
+      setFeedback({
+        type: 'error',
+        title: mapped.title,
+        message: mapped.message,
+        field: mapped.field,
+      });
     } finally {
+      authInFlightRef.current = false;
       setLoading(false);
+      setLoadingMethod(null);
       setLoadingAction('');
     }
   };
@@ -203,7 +220,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
 
+      if (authInFlightRef.current || loading) return;
+      authInFlightRef.current = true;
       setLoading(true);
+      setLoadingMethod('reset');
       setLoadingAction('Sending recovery link...');
       try {
         await sendPasswordReset(emailInput.trim());
@@ -237,7 +257,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           });
         }
       } finally {
+        authInFlightRef.current = false;
         setLoading(false);
+        setLoadingMethod(null);
         setLoadingAction('');
       }
       return;
@@ -287,7 +309,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
     }
 
+    if (authInFlightRef.current || loading) return;
+    authInFlightRef.current = true;
     setLoading(true);
+    setLoadingMethod('email');
     setLoadingAction(viewMode === 'register' ? 'Creating your account...' : 'Signing you in...');
 
     try {
@@ -304,15 +329,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           title: 'Account Created',
           message: 'Welcome to Joshi Couriers. Preparing your workspace...'
         });
-        setTimeout(() => {
-          if (onLoginSuccess) onLoginSuccess();
-          if (user?.role === 'admin') {
-            if (onOpenAdmin) onOpenAdmin();
-          } else {
-            if (onOpenCustomerParcels) onOpenCustomerParcels();
-          }
-          onClose();
-        }, 500);
+        scheduleRoleRedirect(user?.role);
       } else {
         const user = await signInWithEmail(emailInput, passwordInput);
         setFeedback({
@@ -320,15 +337,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           title: 'Signed In',
           message: 'Welcome back. Redirecting to your active deliveries...'
         });
-        setTimeout(() => {
-          if (onLoginSuccess) onLoginSuccess();
-          if (user?.role === 'admin') {
-            if (onOpenAdmin) onOpenAdmin();
-          } else {
-            if (onOpenCustomerParcels) onOpenCustomerParcels();
-          }
-          onClose();
-        }, 500);
+        scheduleRoleRedirect(user?.role);
       }
     } catch (err: any) {
       console.error('Email authentication error:', err);
@@ -383,14 +392,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         });
       }
     } finally {
+      authInFlightRef.current = false;
       setLoading(false);
+      setLoadingMethod(null);
       setLoadingAction('');
     }
   };
 
   // Sign out handler
   const handleSignOut = async () => {
+    if (authInFlightRef.current || loading) return;
+    authInFlightRef.current = true;
     setLoading(true);
+    setLoadingMethod('signout');
     setLoadingAction('Signing out...');
     try {
       await logout();
@@ -408,7 +422,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         field: 'general'
       });
     } finally {
+      authInFlightRef.current = false;
       setLoading(false);
+      setLoadingMethod(null);
       setLoadingAction('');
     }
   };
@@ -614,12 +630,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100/90 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-300 shrink-0">
-                  {currentUser.role === 'admin' ? 'Fleet Admin' : 'Customer'}
+                  {currentUser.role === 'admin'
+                    ? 'Fleet Admin'
+                    : currentUser.role === 'team'
+                    ? 'Dispatch Team'
+                    : 'Customer'}
                 </span>
               </div>
 
-              {/* Workspace Options Tailored to User Permissions */}
-              {currentUser.role === 'admin' ? (
+              {/* Workspace Options Tailored to Authorized Workspace Memberships */}
+              {authorizedWorkspaces.includes('admin') ? (
                 <>
                   <button
                     id="workspace-opt-admin"
@@ -1022,9 +1042,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="auth-primary-submit-btn"
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:bg-slate-900 dark:bg-white dark:hover:bg-slate-100 dark:active:bg-slate-200 text-white hover:text-white active:text-white dark:text-slate-950 dark:hover:text-slate-950 dark:active:text-slate-950 font-semibold text-sm transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/50"
+                  className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:bg-slate-900 dark:bg-white dark:hover:bg-slate-100 dark:active:bg-slate-200 text-white hover:text-white active:text-white dark:text-slate-950 dark:hover:text-slate-950 dark:active:text-slate-950 font-semibold text-sm transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0038BD]/50"
                 >
-                  {loading ? (
+                  {loadingMethod === 'email' ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-current" />
                       <span>{loadingAction || (viewMode === 'register' ? 'Creating account...' : 'Signing you in...')}</span>
@@ -1050,15 +1070,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading}
-                className="w-full h-11 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
+                aria-busy={loadingMethod === 'google'}
+                className="w-full h-11 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
               >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                <span>Continue with Google</span>
+                {loadingMethod === 'google' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0038BD] dark:text-blue-400" />
+                    <span>Connecting with Google...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    <span>Continue with Google</span>
+                  </>
+                )}
               </button>
 
               {/* Mode Toggle Link */}

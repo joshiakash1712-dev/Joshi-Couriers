@@ -20,6 +20,7 @@ import { LocationSearchSelect } from './LocationSearchSelect';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
+import { mapGoogleAuthError } from '../lib/authErrors';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -46,6 +47,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [createdParcelId, setCreatedParcelId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const googleSignInLockRef = useRef(false);
 
   const [formData, setFormData] = useState<PickupFormData>({
     fromLocationId: initialFromId,
@@ -146,6 +148,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleQuickGoogleSignIn = async () => {
+    if (googleSignInLockRef.current || isSigningIn) return;
+    googleSignInLockRef.current = true;
     setIsSigningIn(true);
     try {
       await signInWithGoogle();
@@ -154,10 +158,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         duration: 3500,
       });
     } catch (err: any) {
-      toast.error(err?.message || 'Could not complete Google Sign-In. Please try again.', {
-        title: 'Sign In Cancelled',
+      const mapped = mapGoogleAuthError(err);
+      toast.error(mapped.message, {
+        title: mapped.title,
       });
     } finally {
+      googleSignInLockRef.current = false;
       setIsSigningIn(false);
     }
   };

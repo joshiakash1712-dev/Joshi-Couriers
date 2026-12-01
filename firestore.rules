@@ -2,6 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -25,7 +29,8 @@ service cloud.firestore {
     function isVerifiedAdminEmail() {
       return isSignedIn() &&
         request.auth.token.email_verified == true &&
-        request.auth.token.email in ['joshiakash1712@gmail.com', 'joshiakash1209@gmail.com'];
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in ['joshiakash1712@gmail.com', 'joshiakash1209@gmail.com'];
     }
 
     function isAdmin() {
@@ -160,17 +165,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Users collection: PII isolated to owner or admin; only admin can delete or assign elevated roles
+    // Users collection: PII isolated to owner or admin; clients only initialize customer role and cannot alter roles
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(userId) &&
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
         isOwner(userId) &&
         isValidUser(incoming()) &&
         incoming().id == userId &&
-        (incoming().role == 'customer' ||
-         (incoming().role == 'admin' && isVerifiedAdminEmail()));
-      allow update: if isValidId(userId) &&
+        incoming().role == 'customer';
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
         isValidUser(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt && (
@@ -179,16 +185,13 @@ service cloud.firestore {
              'name', 'email', 'phone', 'businessName', 'city', 'defaultAddress', 'avatarUrl'
            ]) &&
            incoming().role == existing().role) ||
-          (isOwner(userId) &&
-           isVerifiedAdminEmail() &&
-           incoming().diff(existing()).affectedKeys().hasOnly(['role']) &&
-           incoming().role == 'admin') ||
           (isAdmin() &&
+           userId != request.auth.uid &&
            incoming().diff(existing()).affectedKeys().hasOnly([
              'name', 'email', 'phone', 'businessName', 'city', 'defaultAddress', 'avatarUrl', 'role'
            ]))
         );
-      allow delete: if isValidId(userId) && isAdmin();
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
     }
 
     // Parcels collection: strict auth required; data preserved until admin explicitly deletes it
@@ -237,10 +240,6 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'history']) || isAdmin());
       allow delete: if isValidId(trackingId) && isAdmin();
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
     }
   }
 }

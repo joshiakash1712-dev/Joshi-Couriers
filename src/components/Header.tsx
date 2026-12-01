@@ -37,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   const { currentUser, userParcels, logout } = useAuthParcel();
   const { isSupported, permission, alertsEnabled, toggleAlerts } = useParcelNotifications();
   const isAlertsActive = isSupported && permission === 'granted' && alertsEnabled;
+  const isStaffMember = currentUser?.role === 'admin' || currentUser?.role === 'team';
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm border-b border-slate-100 dark:border-slate-800/80 shadow-2xs w-full transition-colors duration-200">
@@ -66,8 +67,8 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Center/Right Action Cluster */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3 shrink-0">
             
-            {/* If Logged in as Admin */}
-            {currentUser?.role === 'admin' && (
+            {/* If Logged in as Admin or Team */}
+            {isStaffMember && (
               <div className="hidden sm:flex items-center gap-2">
                 <button
                   onClick={onOpenAdmin}
@@ -110,9 +111,9 @@ export const Header: React.FC<HeaderProps> = ({
                   className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-200 dark:active:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-300 dark:focus:ring-slate-700 cursor-pointer"
                 >
                   <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
-                    currentUser.role === 'admin' ? 'bg-[#EF8E01] text-slate-950' : 'bg-[#0038BD] text-white'
+                    isStaffMember ? 'bg-[#EF8E01] text-slate-950' : 'bg-[#0038BD] text-white'
                   }`}>
-                    {currentUser.role === 'admin' ? <ShieldCheck className="w-3.5 h-3.5" /> : currentUser.name[0]}
+                    {isStaffMember ? <ShieldCheck className="w-3.5 h-3.5" /> : currentUser.name[0]}
                   </div>
                   <span className="hidden md:inline max-w-[120px] truncate">
                     {currentUser.name}
@@ -131,13 +132,17 @@ export const Header: React.FC<HeaderProps> = ({
                         {currentUser.businessName || currentUser.phone}
                       </p>
                       <span className={`inline-block mt-1 text-[9px] font-black uppercase px-1.5 py-0.5 rounded ${
-                        currentUser.role === 'admin' ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300' : 'bg-blue-100 text-blue-900 dark:bg-blue-950/80 dark:text-blue-300'
+                        isStaffMember ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-300' : 'bg-blue-100 text-blue-900 dark:bg-blue-950/80 dark:text-blue-300'
                       }`}>
-                        {currentUser.role === 'admin' ? 'Courier Admin' : 'Regular Customer'}
+                        {currentUser.role === 'admin'
+                          ? 'Courier Admin'
+                          : currentUser.role === 'team'
+                          ? 'Dispatch Team'
+                          : 'Regular Customer'}
                       </span>
                     </div>
 
-                    {currentUser.role === 'admin' ? (
+                    {isStaffMember ? (
                       <button
                         onClick={() => {
                           setUserDropdownOpen(false);
@@ -350,8 +355,8 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* If Admin */}
-            {currentUser?.role === 'admin' && (
+            {/* If Admin or Team */}
+            {isStaffMember && (
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);

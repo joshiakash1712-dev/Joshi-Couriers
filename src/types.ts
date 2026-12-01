@@ -41,6 +41,8 @@ export interface PickupFormData {
 
 export type UserRole = 'customer' | 'admin' | 'team';
 
+export type WorkspaceId = 'admin' | 'customer';
+
 export interface UserProfile {
   id: string;
   name: string;
