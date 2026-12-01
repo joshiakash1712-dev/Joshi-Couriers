@@ -24,12 +24,48 @@ import {
   RefreshCw,
   Trash2,
   Lock,
-  Users
+  Users,
+  Plus,
+  Building2,
+  Edit3,
+  AlertTriangle,
+  CheckSquare,
+  Calendar,
+  Phone as PhoneIcon,
+  LogOut,
+  User as UserIcon,
+  Settings
 } from 'lucide-react';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
-import { ParcelItem, ParcelStatus, UserProfile, UserRole } from '../types';
+import { ParcelItem, ParcelStatus, UserProfile, UserRole, FinancialTransaction, DailyCollectionReport, MonthlyReport, VendorReport, SavedReceiver, BusinessCategory, NewFinancialTransactionInput, NewSavedReceiverInput, NewBusinessCategoryInput } from '../types';
+import {
+  apiGetPendingApprovalParcels,
+  apiGetDailyPickupList,
+  apiGetAllParcels,
+  apiSearchParcels,
+  apiApproveParcel,
+  apiRejectParcel,
+  apiMarkParcelCollected,
+  apiMarkParcelCollectionFailed,
+  apiScheduleParcelCollection,
+  apiListBusinessCategories,
+  apiCreateBusinessCategory,
+  apiUpdateBusinessCategory,
+  apiDeleteBusinessCategory,
+  apiListSavedReceivers,
+  apiCreateSavedReceiver,
+  apiUpdateSavedReceiver,
+  apiDeleteSavedReceiver,
+  apiSearchSavedReceivers,
+  apiListFinancialTransactions,
+  apiCreateFinancialTransaction,
+  apiGetDailyCollectionReport,
+  apiGetMonthlyReport,
+  apiGetVendorReport,
+  apiGetReceiverReport,
+} from '../lib/api';
 
 interface AdminDashboardModalProps {
   isOpen: boolean;
@@ -77,7 +113,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const [activeTab, setActiveTab] = useState<'manifest' | 'analytics' | 'tripsheet' | 'users'>('manifest');
+  const [activeTab, setActiveTab] = useState<'manifest' | 'analytics' | 'tripsheet' | 'users' | 'daily-pickup' | 'pickup-approval'>('manifest');
   const [manifestSearch, setManifestSearch] = useState('');
   const [selectedPhaseFilter, setSelectedPhaseFilter] = useState<'all' | 'pending_approval' | 'ordered' | 'picked' | 'shipped'>('all');
   const [selectedRouteFilter, setSelectedRouteFilter] = useState<string>('all');
@@ -90,6 +126,240 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [managedUsers, setManagedUsers] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [updatingRoleUid, setUpdatingRoleUid] = useState<string | null>(null);
+
+  /* ======================== Daily Pickup Management State ======================== */
+  const [pickupDate, setPickupDate] = useState<string>(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
+  const [pendingApprovalParcels, setPendingApprovalParcels] = useState<ParcelItem[]>([]);
+  const [dailyPickupParcels, setDailyPickupParcels] = useState<ParcelItem[]>([]);
+  const [allParcels, setAllParcels] = useState<ParcelItem[]>([]);
+  const [pickupLoading, setPickupLoading] = useState(false);
+  const [collectingId, setCollectingId] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [schedulingId, setSchedulingId] = useState<string | null>(null);
+  const [collectionNote, setCollectionNote] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadPickupData();
+  }, [isOpen]);
+
+  const loadPickupData = async () => {
+    setPickupLoading(true);
+    try {
+      const [pendingResp, dailyResp, allResp] = await Promise.allSettled([
+        apiGetPendingApprovalParcels(),
+        apiGetDailyPickupList(pickupDate),
+        apiGetAllParcels(),
+      ]);
+      if (pendingResp.status === 'fulfilled') setPendingApprovalParcels(pendingResp.value);
+      if (dailyResp.status === 'fulfilled') setDailyPickupParcels(dailyResp.value.parcels);
+      if (allResp.status === 'fulfilled') setAllParcels(allResp.value);
+    } catch (err) {
+      console.error('Failed to load pickup data:', err);
+    } finally {
+      setPickupLoading(false);
+    }
+  };
+
+  const handleMarkCollected = async (parcelId: string, collectedByName: string) => {
+    setCollectingId(parcelId);
+    try {
+      await apiMarkParcelCollected(parcelId, collectedByName, collectionNote);
+      toast.success(`Parcel ${parcelId} marked as collected.`, {
+        title: 'Collection Confirmed',
+        meta: { trackingId: parcelId },
+      });
+      setCollectionNote('');
+      await loadPickupData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not mark parcel as collected.', {
+        title: 'Collection Failed',
+      });
+    } finally {
+      setCollectingId(null);
+    }
+  };
+
+  const handleMarkFailed = async (parcelId: string, reason: string, rescheduleDate?: string) => {
+    setCollectingId(parcelId);
+    try {
+      await apiMarkParcelCollectionFailed(parcelId, currentUser?.name || 'Staff', reason, rescheduleDate);
+      toast.success(`Parcel ${parcelId} marked as collection failed.`, {
+        title: 'Collection Failure Recorded',
+        meta: { trackingId: parcelId },
+      });
+      await loadPickupData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not record collection failure.', {
+        title: 'Update Failed',
+      });
+    } finally {
+      setCollectingId(null);
+    }
+  };
+
+  const handleApproveParcel = async (parcelId: string, collectionDate: string, fare: number) => {
+    setApprovingId(parcelId);
+    try {
+      await apiApproveParcel(parcelId, { collectionDate, fare });
+      toast.success(`Parcel ${parcelId} approved for dispatch.`, {
+        title: 'Approval Complete',
+        meta: { trackingId: parcelId },
+      });
+      await loadPickupData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not approve parcel.', {
+        title: 'Approval Failed',
+      });
+    } finally {
+      setApprovingId(null);
+    }
+  };
+
+  const handleRejectParcel = async (parcelId: string, reason: string) => {
+    setRejectingId(parcelId);
+    try {
+      await apiRejectParcel(parcelId, reason);
+      toast.success(`Parcel ${parcelId} rejected.`, {
+        title: 'Rejection Recorded',
+        meta: { trackingId: parcelId },
+      });
+      await loadPickupData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not reject parcel.', {
+        title: 'Rejection Failed',
+      });
+    } finally {
+      setRejectingId(null);
+    }
+  };
+
+  const handleScheduleCollection = async (parcelId: string, collectionDate: string) => {
+    setSchedulingId(parcelId);
+    try {
+      await apiScheduleParcelCollection(parcelId, collectionDate);
+      toast.success(`Parcel ${parcelId} scheduled for ${collectionDate}.`, {
+        title: 'Scheduled',
+        meta: { trackingId: parcelId },
+      });
+      await loadPickupData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not schedule collection.', {
+        title: 'Schedule Failed',
+      });
+    } finally {
+      setSchedulingId(null);
+    }
+  };
+
+  /* ======================== Financial Ledger State ======================== */
+  const [financialTransactions, setFinancialTransactions] = useState<FinancialTransaction[]>([]);
+  const [dailyReport, setDailyReport] = useState<DailyCollectionReport | null>(null);
+  const [monthlyReport, setMonthlyReport] = useState<MonthlyReport | null>(null);
+  const [vendorReport, setVendorReport] = useState<VendorReport[]>([]);
+  const [financialLoading, setFinancialLoading] = useState(false);
+  const [financialReportDate, setFinancialReportDate] = useState<string>(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
+  const [financialMonth, setFinancialMonth] = useState<string>(() => {
+    const today = new Date();
+    return today.toISOString().slice(0, 7);
+  });
+
+  const loadFinancialData = async () => {
+    setFinancialLoading(true);
+    try {
+      const [txnsResp, dailyResp, monthlyResp, vendorResp] = await Promise.allSettled([
+        apiListFinancialTransactions(),
+        apiGetDailyCollectionReport(financialReportDate),
+        apiGetMonthlyReport(financialMonth),
+        apiGetVendorReport(),
+      ]);
+      if (txnsResp.status === 'fulfilled') setFinancialTransactions(txnsResp.value);
+      if (dailyResp.status === 'fulfilled') setDailyReport(dailyResp.value);
+      if (monthlyResp.status === 'fulfilled') setMonthlyReport(monthlyResp.value);
+      if (vendorResp.status === 'fulfilled') setVendorReport(vendorResp.value);
+    } catch (err) {
+      console.error('Failed to load financial data:', err);
+    } finally {
+      setFinancialLoading(false);
+    }
+  };
+
+  const handleCreateFinancialTransaction = async (input: NewFinancialTransactionInput) => {
+    try {
+      await apiCreateFinancialTransaction(input);
+      toast.success('Financial transaction recorded.', { title: 'Transaction Saved' });
+      await loadFinancialData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not record transaction.', { title: 'Transaction Failed' });
+    }
+  };
+
+  /* ======================== Business Contacts State ======================== */
+  const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
+  const [businessCategories, setBusinessCategories] = useState<BusinessCategory[]>([]);
+  const [contactsLoading, setContactsLoading] = useState(false);
+
+  const loadContactsData = async () => {
+    setContactsLoading(true);
+    try {
+      const [receiversResp, categoriesResp] = await Promise.allSettled([
+        apiListSavedReceivers(),
+        apiListBusinessCategories(),
+      ]);
+      if (receiversResp.status === 'fulfilled') setSavedReceivers(receiversResp.value);
+      if (categoriesResp.status === 'fulfilled') setBusinessCategories(categoriesResp.value);
+    } catch (err) {
+      console.error('Failed to load contacts data:', err);
+    } finally {
+      setContactsLoading(false);
+    }
+  };
+
+  const handleCreateSavedReceiver = async (input: NewSavedReceiverInput) => {
+    try {
+      await apiCreateSavedReceiver(input);
+      toast.success('Receiver saved to address book.', { title: 'Contact Saved' });
+      await loadContactsData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not save receiver.', { title: 'Save Failed' });
+    }
+  };
+
+  const handleCreateBusinessCategory = async (input: NewBusinessCategoryInput) => {
+    try {
+      await apiCreateBusinessCategory(input);
+      toast.success('Business category created.', { title: 'Category Created' });
+      await loadContactsData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not create category.', { title: 'Category Failed' });
+    }
+  };
+
+  const handleDeleteSavedReceiver = async (id: number) => {
+    if (!window.confirm('Delete this saved receiver?')) return;
+    try {
+      await apiDeleteSavedReceiver(id);
+      toast.success('Receiver removed.', { title: 'Contact Deleted' });
+      await loadContactsData();
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not delete receiver.', { title: 'Delete Failed' });
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    loadFinancialData();
+    if (currentUser?.accountType === 'business') {
+      loadContactsData();
+    }
+  }, [isOpen, currentUser?.accountType]);
 
   useEffect(() => {
     if (!isOpen || activeTab !== 'users' || !isVerifiedAdmin) return;
@@ -632,6 +902,76 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             >
               <Users className="w-4 h-4" />
               <span>Accounts &amp; Staff Access</span>
+            </button>
+          )}
+
+          {isStaffMember && (
+            <button
+              onClick={() => setActiveTab('daily-pickup')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'daily-pickup'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <Truck className="w-4 h-4" />
+              <span>Today\'s Pickup ({dailyPickupParcels.length})</span>
+            </button>
+          )}
+
+          {isVerifiedAdmin && (
+            <button
+              onClick={() => setActiveTab('pickup-approval')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'pickup-approval'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <AlertCircle className="w-4 h-4" />
+              <span>Pickup Approval ({pendingApprovalParcels.length})</span>
+            </button>
+          )}
+
+          {isVerifiedAdmin && (
+            <button
+              onClick={() => setActiveTab('financial-ledger')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'financial-ledger'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <DollarSign className="w-4 h-4" />
+              <span>Financial Ledger</span>
+            </button>
+          )}
+
+          {currentUser?.accountType === 'business' && (
+            <button
+              onClick={() => setActiveTab('business-contacts')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'business-contacts'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <UserIcon className="w-4 h-4" />
+              <span>Saved Receivers ({savedReceivers.length})</span>
+            </button>
+          )}
+
+          {isVerifiedAdmin && (
+            <button
+              onClick={() => setActiveTab('business-categories')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'business-categories'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <Building2 className="w-4 h-4" />
+              <span>Business Categories</span>
             </button>
           )}
         </div>
@@ -1664,6 +2004,780 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
           </div>
         )}
 
+        {/* Tab 5: Daily Pickup Management (Staff & Admin) */}
+        {activeTab === 'daily-pickup' && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+          >
+            {/* Date Selector */}
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                <span className="font-bold text-slate-900 dark:text-slate-100">
+                  Pickup Date
+                </span>
+              </div>
+              <input
+                type="date"
+                value={pickupDate}
+                onChange={(e) => {
+                  setPickupDate(e.target.value);
+                  loadPickupData();
+                }}
+                className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+              />
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Jalna 4:00-5:00 AM → Partur 6:00-6:30 AM
+              </span>
+            </div>
+
+            {pickupLoading && (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <span>Loading pickup list...</span>
+              </div>
+            )}
+
+            {/* Daily Pickup Summary */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                  Scheduled for Today
+                </span>
+                <span className="text-xl font-black text-[#0038BD] dark:text-blue-400">
+                  {dailyPickupParcels.length}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                  Collected
+                </span>
+                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">
+                  {dailyPickupParcels.filter((p) => p.collectionStatus === 'collected').length}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                  Pending Collection
+                </span>
+                <span className="text-xl font-black text-amber-600 dark:text-amber-400">
+                  {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                  Failed / Rescheduled
+                </span>
+                <span className="text-xl font-black text-rose-600 dark:text-rose-400">
+                  {dailyPickupParcels.filter((p) => p.collectionStatus === 'failed' || p.collectionStatus === 'rescheduled').length}
+                </span>
+              </div>
+            </div>
+
+            {/* Warning for outstanding collections */}
+            {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length > 0 && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 font-bold">
+                    !
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-amber-950 dark:text-amber-200 text-sm">
+                      {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length} Parcels Still Pending Collection
+                    </h4>
+                    <p className="text-amber-800 dark:text-amber-300 text-[11px] mt-0.5">
+                      Mark each parcel as collected when physically picked up. Uncollected parcels remain traceable.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Daily Pickup List */}
+            <div className="space-y-3">
+              {dailyPickupParcels.length === 0 && !pickupLoading ? (
+                <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                  <Truck className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                  <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                    No parcels scheduled for pickup on {pickupDate}
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                    Approve pending requests and assign a collection date to add them to today\'s pickup list.
+                  </p>
+                </div>
+              ) : (
+                dailyPickupParcels.map((parcel) => {
+                  const isCollected = parcel.collectionStatus === 'collected';
+                  const isFailed = parcel.collectionStatus === 'failed' || parcel.collectionStatus === 'rescheduled';
+                  const isPending = parcel.collectionStatus === 'pending';
+
+                  return (
+                    <div
+                      key={parcel.id}
+                      className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all ${
+                        isCollected
+                          ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/10'
+                          : isFailed
+                            ? 'border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/10'
+                            : ''
+                      }`}
+                    >
+                      {/* Header: Tracking ID, Route, Status */}
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-black text-xs sm:text-sm text-[#0038BD] dark:text-blue-300">
+                            {parcel.id}
+                          </span>
+                          <button
+                            onClick={() => {
+                              navigator.clipboard.writeText(parcel.id);
+                              toast.info(`Copied ${parcel.id}`);
+                            }}
+                            className="text-slate-500 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/70 rounded-md cursor-pointer p-1 transition-colors"
+                            title="Copy tracking ID"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200">
+                          <MapPin className="w-3 h-3" />
+                          <span>{parcel.fromCity}</span>
+                          <span>➔</span>
+                          <span>{parcel.toCity}</span>
+                        </div>
+                        <div className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold">
+                          {isCollected ? (
+                            <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">Collected</span>
+                          ) : isFailed ? (
+                            <span className="bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">Collection Failed</span>
+                          ) : (
+                            <span className="bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">Pending Collection</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Sender & Receiver */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                          <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Sender</span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {parcel.senderName}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                            {parcel.senderBusiness || parcel.pickupAddress}
+                          </span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                          <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Receiver</span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {parcel.receiverName}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                            {parcel.deliveryAddress}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Item & Payment */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                          <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Item</span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {parcel.parcelType}
+                          </span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                            {parcel.weightCategory}
+                          </span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                          <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Charge</span>
+                          <span className="text-sm font-bold text-slate-900 dark:text-slate-100">₹{parcel.fare}</span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                            {parcel.paymentStatus === 'collected' ? 'Paid' : 'COD'}
+                          </span>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                          <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Delivery Window</span>
+                          <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                            {parcel.deliverySlot}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Collection Actions */}
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        {isPending && (
+                          <>
+                            <button
+                              onClick={() => handleMarkCollected(parcel.id, currentUser?.name || 'Staff')}
+                              disabled={collectingId === parcel.id}
+                              className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                            >
+                              {collectingId === parcel.id ? (
+                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              )}
+                              <span>Mark Collected</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                const reason = window.prompt('Reason for collection failure:');
+                                if (reason) {
+                                  handleMarkFailed(parcel.id, reason);
+                                }
+                              }}
+                              disabled={collectingId === parcel.id}
+                              className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                            >
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              <span>Failed</span>
+                            </button>
+                          </>
+                        )}
+                        {!isCollected && (
+                          <button
+                            onClick={() => {
+                              const date = window.prompt('Reschedule collection date (YYYY-MM-DD):', pickupDate);
+                              if (date) {
+                                handleScheduleCollection(parcel.id, date);
+                              }
+                            }}
+                            disabled={collectingId === parcel.id || isCollected}
+                            className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>Reschedule</span>
+                          </button>
+                        )}
+                        {isCollected && (
+                          <span className="flex-1 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Collected</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 6: Pickup Approval (Admin Only) */}
+        {activeTab === 'pickup-approval' && isVerifiedAdmin && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+          >
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <span>Pending Approval Requests</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Review new parcel booking requests and approve with manual pricing before they enter the pickup list.
+                </p>
+              </div>
+              {pendingApprovalParcels.length > 0 && (
+                <button
+                  onClick={async () => {
+                    setApprovingId('bulk');
+                    try {
+                      const pendingIds = pendingApprovalParcels.map((p) => p.id);
+                      for (const id of pendingIds) {
+                        await apiApproveParcel(id, { collectionDate: pickupDate, fare: 75 });
+                      }
+                      toast.success(`Approved ${pendingIds.length} orders.`, {
+                        title: 'Bulk Approval Complete',
+                      });
+                      await loadPickupData();
+                    } catch (err: any) {
+                      toast.error(err?.message || 'Bulk approval failed.', {
+                        title: 'Bulk Approval Failed',
+                      });
+                    } finally {
+                      setApprovingId(null);
+                    }
+                  }}
+                  disabled={approvingId === 'bulk'}
+                  className="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                >
+                  {approvingId === 'bulk' ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>Approve All (₹75 each)</span>
+                </button>
+              )}
+            </div>
+
+            {pendingApprovalParcels.length === 0 && (
+              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <Package className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                  No Pending Approval Requests
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  All parcel booking requests have been reviewed.
+                </p>
+              </div>
+            )}
+
+            {pendingApprovalParcels.map((parcel) => (
+              <div
+                key={parcel.id}
+                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all"
+              >
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-black text-xs text-[#0038BD] dark:text-blue-300">
+                      {parcel.id}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold">
+                      Pending Approval
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-xs">
+                    <span>{parcel.fromCity} ➔ {parcel.toCity}</span>
+                    <span className="text-slate-400">•</span>
+                    <span>{parcel.deliverySlot}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Sender</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {parcel.senderName}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                      {parcel.senderPhone}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Receiver</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {parcel.receiverName}
+                    </span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                      {parcel.deliveryAddress}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Item</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {parcel.parcelType}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Weight</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {parcel.weightCategory}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Manual Price</span>
+                    <input
+                      type="number"
+                      defaultValue={parcel.fare}
+                      className="w-full h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="date"
+                    defaultValue={pickupDate}
+                    className="flex-1 h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                  />
+                  <button
+                    onClick={() => {
+                      const fareInput = 75; // Default fare
+                      handleApproveParcel(parcel.id, pickupDate, fareInput);
+                    }}
+                    disabled={approvingId === parcel.id}
+                    className="flex-1 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[38px]"
+                  >
+                    {approvingId === parcel.id ? (
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Check className="w-3 h-3" />
+                    )}
+                    <span>Approve</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      const reason = window.prompt('Rejection reason:');
+                      if (reason) {
+                        handleRejectParcel(parcel.id, reason);
+                      }
+                    }}
+                    disabled={rejectingId === parcel.id}
+                    className="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[38px] px-4"
+                  >
+                    {rejectingId === parcel.id ? (
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <AlertTriangle className="w-3 h-3" />
+                    )}
+                    <span>Reject</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {activeTab === 'financial-ledger' && isVerifiedAdmin && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+          >
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-[#EF8E01]" />
+                  <span>Financial Ledger &amp; Daily Collections</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Receiver-paid delivery charges, collections, and outstanding balances.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={financialReportDate}
+                  onChange={(e) => {
+                    setFinancialReportDate(e.target.value);
+                    loadFinancialData();
+                  }}
+                  className="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                />
+                <input
+                  type="month"
+                  value={financialMonth}
+                  onChange={(e) => {
+                    setFinancialMonth(e.target.value);
+                    loadFinancialData();
+                  }}
+                  className="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD] ml-2"
+                />
+              </div>
+            </div>
+
+            {financialLoading && (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <span>Loading financial data...</span>
+              </div>
+            )}
+
+            {/* Daily Report */}
+            {dailyReport && (
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-slate-900 dark:text-slate-100">Daily Collection — {dailyReport.date}</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Asia/Kolkata</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Delivered</span>
+                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">{dailyReport.parcelsDelivered}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Expected</span>
+                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">₹{dailyReport.totalExpected}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Collected</span>
+                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">₹{dailyReport.totalCollected}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Outstanding</span>
+                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{dailyReport.totalUnpaid}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs mt-2">
+                  <span className="text-slate-500 dark:text-slate-400">Cash:</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">₹{dailyReport.cashCollections}</span>
+                  <span className="text-slate-500 dark:text-slate-400">•</span>
+                  <span className="text-slate-500 dark:text-slate-400">UPI:</span>
+                  <span className="font-bold text-blue-600 dark:text-blue-400">₹{dailyReport.upiCollections}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Monthly Report */}
+            {monthlyReport && (
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-slate-900 dark:text-slate-100">Monthly Summary — {monthlyReport.month}</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Bookings</span>
+                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">{monthlyReport.totalBookings}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Charges</span>
+                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">₹{monthlyReport.totalCharges}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Received</span>
+                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">₹{monthlyReport.totalReceived}</span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block">Pending</span>
+                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{monthlyReport.totalOutstanding}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-xs mt-2">
+                  <span className="text-slate-500 dark:text-slate-400">Cash:</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">₹{monthlyReport.cashCollection}</span>
+                  <span className="text-slate-500 dark:text-slate-400">•</span>
+                  <span className="text-slate-500 dark:text-slate-400">UPI:</span>
+                  <span className="font-bold text-blue-600 dark:text-blue-400">₹{monthlyReport.upiCollection}</span>
+                </div>
+              </div>
+            )}
+
+            {/* Vendor Report */}
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">Vendor-Wise Activity</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px] border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                      <th className="py-2 px-3">Business</th>
+                      <th className="py-2 px-3">Parcels</th>
+                      <th className="py-2 px-3">Delivered</th>
+                      <th className="py-2 px-3">Charges Generated</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+                    {vendorReport.map((v) => (
+                      <tr key={v.businessName} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50">
+                        <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100">
+                          {v.businessName}
+                        </td>
+                        <td className="py-3 px-3 text-slate-900 dark:text-slate-100">{v.totalParcels}</td>
+                        <td className="py-3 px-3 text-slate-900 dark:text-slate-100">{v.deliveredParcels}</td>
+                        <td className="py-3 px-3 font-bold text-emerald-600 dark:text-emerald-400">₹{v.totalChargesGenerated}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+        {activeTab === 'business-contacts' && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+          >
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <UserIcon className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <span>Saved Receivers (Business Address Book)</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Save frequent receivers for faster parcel booking. Private to your business account.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const name = window.prompt('Receiver name:');
+                  if (!name) return;
+                  const phone = window.prompt('Receiver phone:');
+                  if (!phone) return;
+                  const businessName = window.prompt('Business/shop name (optional):');
+                  const address = window.prompt('Delivery address:');
+                  if (!address) return;
+                  const location = window.prompt('Village/City:');
+                  if (!location) return;
+                  const pincode = window.prompt('PIN code (optional):');
+                  const notes = window.prompt('Notes (optional):');
+                  handleCreateSavedReceiver({
+                    receiverName: name,
+                    receiverPhone: phone,
+                    businessName: businessName || undefined,
+                    address,
+                    location,
+                    pincode: pincode || undefined,
+                    notes: notes || undefined,
+                  });
+                }}
+                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Receiver</span>
+              </button>
+            </div>
+
+            {contactsLoading && (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <span>Loading saved receivers...</span>
+              </div>
+            )}
+
+            {savedReceivers.length === 0 && !contactsLoading ? (
+              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <UserIcon className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                  No Saved Receivers Yet
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Add frequent receivers to speed up parcel booking.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {savedReceivers.map((r) => (
+                  <div
+                    key={r.id}
+                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                        {r.receiverName}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                        {r.businessName || 'No business name'}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {r.address}, {r.location}{r.pincode ? ` • ${r.pincode}` : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={`tel:${r.receiverPhone}`}
+                        className="text-xs font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200"
+                      >
+                        {r.receiverPhone}
+                      </a>
+                      <button
+                        onClick={() => handleDeleteSavedReceiver(r.id)}
+                        className="p-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors"
+                        title="Delete receiver"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {activeTab === 'business-categories' && isVerifiedAdmin && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
+          >
+            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <span>Business Categories</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Manage configurable business categories for merchant accounts.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const name = window.prompt('Category name:');
+                  if (!name) return;
+                  const description = window.prompt('Description (optional):');
+                  handleCreateBusinessCategory({ name, description: description || undefined, isActive: true });
+                }}
+                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Category</span>
+              </button>
+            </div>
+
+            {businessCategories.length === 0 ? (
+              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <Building2 className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
+                  No Business Categories Yet
+                </h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Create categories to organize business accounts.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {businessCategories.map((c) => (
+                  <div
+                    key={c.id}
+                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
+                        {c.name}
+                      </span>
+                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                        c.isActive ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                      }`}>
+                        {c.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      {c.description && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {c.description}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => {
+                          const newActive = window.confirm(`Set "${c.name}" to ${!c.isActive ? 'active' : 'inactive'}?`);
+                          if (newActive !== undefined) {
+                            apiUpdateBusinessCategory(c.id, { isActive: newActive }).then(() => {
+                              toast.success(`Category ${newActive ? 'activated' : 'deactivated'}.`);
+                              loadContactsData();
+                            });
+                          }
+                        }}
+                        className="p-1.5 rounded-xl text-[#0038BD] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer transition-colors"
+                        title="Toggle active status"
+                      >
+                        {c.isActive ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete category "${c.name}"?`)) {
+                            apiDeleteBusinessCategory(c.id).then(() => {
+                              toast.success('Category deleted.');
+                              loadContactsData();
+                            });
+                          }
+                        }}
+                        className="p-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors"
+                        title="Delete category"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {/* Footer info & Controls */}
         <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shrink-0">
           <div className="flex flex-wrap items-center gap-2">

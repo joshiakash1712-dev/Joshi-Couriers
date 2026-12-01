@@ -14,12 +14,69 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   phone: text('phone').notNull().default(''),
   businessName: text('business_name').notNull().default(''),
+  businessAddress: text('business_address'),
   city: text('city').notNull().default('Jalna'),
   defaultAddress: text('default_address').notNull().default(''),
   role: text('role').notNull().default('customer'),
+  accountType: text('account_type').notNull().default('personal'),
+  accountStatus: text('account_status').notNull().default('active'),
+  businessCategory: text('business_category'),
   avatarUrl: text('avatar_url'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const businessCategories = pgTable('business_categories', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  slug: text('slug').notNull().unique(),
+  description: text('description'),
+  isActive: text('is_active').notNull().default('true'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const savedReceivers = pgTable('saved_receivers', {
+  id: serial('id').primaryKey(),
+  businessUid: text('business_uid').notNull(),
+  receiverName: text('receiver_name').notNull(),
+  receiverPhone: text('receiver_phone').notNull(),
+  businessName: text('business_name'),
+  address: text('address').notNull(),
+  location: text('location').notNull(),
+  pincode: text('pincode'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const financialTransactions = pgTable('financial_transactions', {
+  id: serial('id').primaryKey(),
+  trackingId: text('tracking_id').notNull(),
+  senderName: text('sender_name').notNull(),
+  senderBusiness: text('sender_business'),
+  receiverName: text('receiver_name').notNull(),
+  receiverPhone: text('receiver_phone').notNull().default(''),
+  charge: integer('charge').notNull(),
+  amountReceived: integer('amount_received').notNull().default(0),
+  outstanding: integer('outstanding').notNull(),
+  paymentStatus: text('payment_status').notNull().default('unpaid'),
+  paymentMethod: text('payment_method'),
+  paymentTimestamp: timestamp('payment_timestamp', { withTimezone: true }),
+  collectedBy: text('collected_by'),
+  transactionRef: text('transaction_ref'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const expenses = pgTable('expenses', {
+  id: serial('id').primaryKey(),
+  category: text('category').notNull(),
+  description: text('description').notNull(),
+  amount: integer('amount').notNull(),
+  expenseDate: timestamp('expense_date', { withTimezone: true }).notNull(),
+  recordedBy: text('recorded_by'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const parcels = pgTable('parcels', {
@@ -49,6 +106,10 @@ export const parcels = pgTable('parcels', {
   paymentMode: text('payment_mode').notNull().default('cash_on_delivery'),
   paymentStatus: text('payment_status').notNull().default('pending'),
   status: text('status').notNull().default('pending_approval'),
+  collectionDate: text('collection_date'),
+  collectionStatus: text('collection_status').notNull().default('pending'),
+  collectedBy: text('collected_by'),
+  collectedAt: timestamp('collected_at', { withTimezone: true }),
   scheduledDeliveryDate: text('scheduled_delivery_date').notNull(),
   deliverySlot: text('delivery_slot').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -69,6 +130,9 @@ export const parcelHistory = pgTable('parcel_history', {
 
 export const usersRelations = relations(users, ({ many }) => ({
   parcels: many(parcels),
+  savedReceivers: many(savedReceivers),
+  financialTransactions: many(financialTransactions),
+  expenses: many(expenses),
 }));
 
 export const parcelsRelations = relations(parcels, ({ one, many }) => ({
@@ -86,8 +150,30 @@ export const parcelHistoryRelations = relations(parcelHistory, ({ one }) => ({
   }),
 }));
 
+export const savedReceiversRelations = relations(savedReceivers, ({ one }) => ({
+  business: one(users, {
+    fields: [savedReceivers.businessUid],
+    references: [users.uid],
+  }),
+}));
+
+export const financialTransactionsRelations = relations(financialTransactions, ({ one }) => ({
+  business: one(users, {
+    fields: [financialTransactions.senderName],
+    references: [users.name],
+  }),
+}));
+
 export type DbUser = typeof users.$inferSelect;
 export type NewDbUser = typeof users.$inferInsert;
 export type DbParcel = typeof parcels.$inferSelect;
 export type NewDbParcel = typeof parcels.$inferInsert;
 export type DbParcelHistory = typeof parcelHistory.$inferSelect;
+export type DbBusinessCategory = typeof businessCategories.$inferSelect;
+export type NewBusinessCategory = typeof businessCategories.$inferInsert;
+export type DbSavedReceiver = typeof savedReceivers.$inferSelect;
+export type NewSavedReceiver = typeof savedReceivers.$inferInsert;
+export type DbFinancialTransaction = typeof financialTransactions.$inferSelect;
+export type NewFinancialTransaction = typeof financialTransactions.$inferInsert;
+export type DbExpense = typeof expenses.$inferSelect;
+export type NewExpense = typeof expenses.$inferInsert;

@@ -11,6 +11,8 @@ import {
   ClientReportSummary,
   UserRole,
   WorkspaceId,
+  AccountType,
+  AccountStatus,
 } from '../types';
 import { ROUTE_LOCATIONS } from '../data/locations';
 import {
@@ -227,6 +229,7 @@ interface AuthParcelContextType {
   analytics: AnalyticsSummary;
   signInWithGoogle: () => Promise<UserProfile | null>;
   signInWithEmail: (email: string, pass: string) => Promise<UserProfile | null>;
+  signInAsDemoAdmin: () => Promise<UserProfile | null>;
   signUpWithEmail: (
     email: string,
     pass: string,
@@ -270,6 +273,10 @@ async function executeUserProfileUpsert(
     name?: string;
     phone?: string;
     businessName?: string;
+    businessAddress?: string;
+    accountType?: AccountType;
+    accountStatus?: AccountStatus;
+    businessCategory?: string;
   }
 ): Promise<UserProfile> {
   const userRef = doc(db, 'users', fbUser.uid);
@@ -300,9 +307,13 @@ async function executeUserProfileUpsert(
       email: fbUser.email ? clampString(fbUser.email, 200) : undefined,
       phone: clampString(overrides?.phone || fbUser.phoneNumber, 30),
       businessName: clampString(overrides?.businessName, 200),
+      businessAddress: overrides?.businessAddress,
       city: 'Jalna',
       defaultAddress: '',
       role: 'customer',
+      accountType: overrides?.accountType === 'business' ? 'business' : 'personal',
+      accountStatus: 'active',
+      businessCategory: overrides?.businessCategory,
       avatarUrl: fbUser.photoURL ? clampString(fbUser.photoURL, 1000) : undefined,
       createdAt: new Date().toISOString(),
     });
@@ -361,6 +372,10 @@ async function upsertUserProfileInFirestore(
     name?: string;
     phone?: string;
     businessName?: string;
+    businessAddress?: string;
+    accountType?: AccountType;
+    accountStatus?: AccountStatus;
+    businessCategory?: string;
   }
 ): Promise<UserProfile> {
   const existingInFlight = inFlightProfileSyncs.get(fbUser.uid);
@@ -630,12 +645,42 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
   };
 
+  // Demo admin sign-in bypass for local demo check-ups (no Firebase required)
+  const signInAsDemoAdmin = async (): Promise<UserProfile | null> => {
+    suppressAuthSyncRef.current = true;
+    try {
+      const demoProfile: UserProfile = {
+        id: 'demo-admin-uid',
+        name: 'Akash Joshi',
+        email: 'joshiakash1209@gmail.com',
+        phone: '+91 94040 40606',
+        businessName: 'Joshi Couriers',
+        city: 'Jalna',
+        defaultAddress: 'Station Road, Old Jalna',
+        role: 'admin',
+        accountType: 'business',
+        accountStatus: 'active',
+        avatarUrl: undefined,
+        createdAt: new Date().toISOString(),
+      };
+      setCurrentUser(demoProfile);
+      setAuthLoading(false);
+      return demoProfile;
+    } finally {
+      suppressAuthSyncRef.current = false;
+    }
+  };
+
   const signUpWithEmail = async (
     email: string,
     pass: string,
     name: string,
     phone = '',
-    businessName = ''
+    businessName = '',
+    accountType: AccountType = 'personal',
+    accountStatus: AccountStatus = 'active',
+    businessCategory?: string,
+    businessAddress?: string
   ): Promise<UserProfile | null> => {
     suppressAuthSyncRef.current = true;
     try {
@@ -647,6 +692,10 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         name: cleanName,
         phone,
         businessName,
+        businessAddress,
+        accountType,
+        accountStatus,
+        businessCategory,
       });
 
       setCurrentUser(profile);
@@ -1385,6 +1434,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         analytics,
         signInWithGoogle,
         signInWithEmail,
+        signInAsDemoAdmin,
         signUpWithEmail,
         sendPasswordReset,
         logout,

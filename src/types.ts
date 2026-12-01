@@ -41,6 +41,10 @@ export interface PickupFormData {
 
 export type UserRole = 'customer' | 'admin' | 'team';
 
+export type AccountType = 'personal' | 'business';
+
+export type AccountStatus = 'active' | 'inactive' | 'suspended';
+
 export type WorkspaceId = 'admin' | 'customer';
 
 export interface UserProfile {
@@ -49,9 +53,13 @@ export interface UserProfile {
   phone: string;
   email?: string;
   businessName?: string;
+  businessAddress?: string;
   city: string;
   defaultAddress: string;
   role: UserRole;
+  accountType: AccountType;
+  accountStatus: AccountStatus;
+  businessCategory?: string;
   avatarUrl?: string;
   createdAt: string;
 }
@@ -175,4 +183,151 @@ export interface ToastOptions {
   duration?: number;
   action?: ToastAction;
   meta?: ToastMeta;
+}
+
+export interface BusinessCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewBusinessCategoryInput {
+  name: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface SavedReceiver {
+  id: number;
+  businessUid: string;
+  receiverName: string;
+  receiverPhone: string;
+  businessName?: string;
+  address: string;
+  location: string;
+  pincode?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewSavedReceiverInput {
+  receiverName: string;
+  receiverPhone: string;
+  businessName?: string;
+  address: string;
+  location: string;
+  pincode?: string;
+  notes?: string;
+}
+
+export interface FinancialTransaction {
+  id: number;
+  trackingId: string;
+  senderName: string;
+  senderBusiness?: string;
+  receiverName: string;
+  receiverPhone: string;
+  charge: number;
+  amountReceived: number;
+  outstanding: number;
+  paymentStatus: 'unpaid' | 'partially_paid' | 'paid';
+  paymentMethod?: 'cash' | 'upi';
+  paymentTimestamp?: string;
+  collectedBy?: string;
+  transactionRef?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewFinancialTransactionInput {
+  trackingId: string;
+  senderName: string;
+  senderBusiness?: string;
+  receiverName: string;
+  receiverPhone: string;
+  charge: number;
+  amountReceived?: number;
+  paymentStatus?: 'unpaid' | 'partially_paid' | 'paid';
+  paymentMethod?: 'cash' | 'upi';
+  paymentTimestamp?: string | Date;
+  collectedBy?: string;
+  transactionRef?: string;
+}
+
+export interface Expense {
+  id: number;
+  category: string;
+  description: string;
+  amount: number;
+  expenseDate: string;
+  recordedBy?: string;
+  createdAt: string;
+}
+
+export interface NewExpenseInput {
+  category: string;
+  description: string;
+  amount: number;
+  expenseDate: string;
+  recordedBy?: string;
+}
+
+export interface DailyCollectionReport {
+  date: string;
+  parcelsDelivered: number;
+  totalExpected: number;
+  totalCollected: number;
+  totalUnpaid: number;
+  cashCollections: number;
+  upiCollections: number;
+}
+
+export interface MonthlyReport {
+  month: string;
+  totalBookings: number;
+  approvedParcels: number;
+  collectedParcels: number;
+  deliveredParcels: number;
+  totalCharges: number;
+  totalReceived: number;
+  pendingReceiverPayments: number;
+  cashCollection: number;
+  upiCollection: number;
+}
+
+export interface VendorReport {
+  businessName: string;
+  totalParcels: number;
+  approvedParcels: number;
+  deliveredParcels: number;
+  totalChargesGenerated: number;
+  receivers: Array<{
+    receiverName: string;
+    receiverPhone: string;
+    parcelCount: number;
+  }>;
+}
+
+export interface ReceiverReport {
+  receiverName: string;
+  receiverPhone: string;
+  shipments: Array<{
+    trackingId: string;
+    senderName: string;
+    senderBusiness?: string;
+    charge: number;
+    paymentStatus: 'unpaid' | 'partially_paid' | 'paid';
+    amountReceived: number;
+    outstanding: number;
+    status: ParcelStatus;
+    createdAt: string;
+  }>;
+  totalCharges: number;
+  totalReceived: number;
+  totalOutstanding: number;
 }

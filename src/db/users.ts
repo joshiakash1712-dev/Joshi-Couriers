@@ -1,7 +1,7 @@
 import { desc, eq } from 'drizzle-orm';
 import { db } from './index.ts';
 import { users, type DbUser } from './schema.ts';
-import type { UserProfile, UserRole } from '../types.ts';
+import type { UserProfile, UserRole, AccountType, AccountStatus } from '../types.ts';
 
 export const ADMIN_EMAILS = ['joshiakash1712@gmail.com', 'joshiakash1209@gmail.com'];
 
@@ -24,10 +24,14 @@ export function mapDbUserToProfile(user: DbUser): UserProfile {
     name: user.name,
     phone: user.phone || '',
     email: user.email || undefined,
-    businessName: user.businessName || '',
+    businessName: user.businessName || undefined,
+    businessAddress: user.businessAddress || undefined,
     city: user.city || 'Jalna',
     defaultAddress: user.defaultAddress || '',
     role: safeRole,
+    accountType: (user.accountType === 'business' ? 'business' : 'personal') as AccountType,
+    accountStatus: (user.accountStatus === 'active' || user.accountStatus === 'inactive' || user.accountStatus === 'suspended' ? user.accountStatus : 'active') as AccountStatus,
+    businessCategory: user.businessCategory || undefined,
     avatarUrl: user.avatarUrl || undefined,
     createdAt: user.createdAt.toISOString(),
   };
@@ -40,6 +44,10 @@ export interface UpsertFirebaseUserInput {
   name?: string | null;
   phone?: string | null;
   avatarUrl?: string | null;
+  accountType?: AccountType;
+  accountStatus?: AccountStatus;
+  businessCategory?: string;
+  businessAddress?: string;
 }
 
 export async function getOrCreateUser(input: UpsertFirebaseUserInput): Promise<DbUser> {
@@ -56,6 +64,12 @@ export async function getOrCreateUser(input: UpsertFirebaseUserInput): Promise<D
     'Merchant';
   const cleanPhone = clampText(input.phone, 30);
   const cleanAvatar = clampText(input.avatarUrl, 1000) || null;
+  const cleanAccountType = input.accountType === 'business' ? 'business' : 'personal';
+  const cleanAccountStatus = input.accountStatus === 'active' || input.accountStatus === 'inactive' || input.accountStatus === 'suspended'
+    ? input.accountStatus
+    : 'active';
+  const cleanBusinessCategory = clampText(input.businessCategory, 100) || null;
+  const cleanBusinessAddress = clampText(input.businessAddress, 500) || null;
   const shouldBeAdmin = isVerifiedAdminEmail(cleanEmail, input.emailVerified);
 
   try {
@@ -80,9 +94,13 @@ export async function getOrCreateUser(input: UpsertFirebaseUserInput): Promise<D
         name: cleanName,
         phone: cleanPhone,
         businessName: '',
+        businessAddress: cleanBusinessAddress,
         city: 'Jalna',
         defaultAddress: '',
         role: resolvedRole,
+        accountType: cleanAccountType,
+        accountStatus: cleanAccountStatus,
+        businessCategory: cleanBusinessCategory,
         avatarUrl: cleanAvatar,
       })
       .onConflictDoUpdate({
@@ -91,6 +109,8 @@ export async function getOrCreateUser(input: UpsertFirebaseUserInput): Promise<D
           email: cleanEmail,
           role: resolvedRole,
           ...(cleanAvatar ? { avatarUrl: cleanAvatar } : {}),
+          ...(cleanBusinessAddress ? { businessAddress: cleanBusinessAddress } : {}),
+          ...(cleanBusinessCategory ? { businessCategory: cleanBusinessCategory } : {}),
           ...(existing && (!existing.name || existing.name === 'Merchant' || existing.name === 'User') && cleanName
             ? { name: cleanName }
             : {}),
@@ -114,9 +134,13 @@ export async function updateUserProfileInDb(
     name?: string;
     phone?: string;
     businessName?: string;
+    businessAddress?: string;
     city?: string;
     defaultAddress?: string;
     avatarUrl?: string;
+    accountType?: AccountType;
+    accountStatus?: AccountStatus;
+    businessCategory?: string;
   }
 ): Promise<DbUser> {
   const cleanUid = clampText(uid, 128);
@@ -134,8 +158,12 @@ export async function updateUserProfileInDb(
   }
   if (updates.phone !== undefined) patch.phone = clampText(updates.phone, 30);
   if (updates.businessName !== undefined) patch.businessName = clampText(updates.businessName, 200);
+  if (updates.businessAddress !== undefined) patch.businessAddress = clampText(updates.businessAddress, 500) || null;
   if (updates.city !== undefined) patch.city = clampText(updates.city, 100) || 'Jalna';
   if (updates.defaultAddress !== undefined) patch.defaultAddress = clampText(updates.defaultAddress, 500);
+  if (updates.accountType !== undefined) patch.accountType = updates.accountType === 'business' ? 'business' : 'personal';
+  if (updates.accountStatus !== undefined) patch.accountStatus = updates.accountStatus;
+  if (updates.businessCategory !== undefined) patch.businessCategory = clampText(updates.businessCategory, 100) || null;
   if (updates.avatarUrl !== undefined) {
     const url = clampText(updates.avatarUrl, 1000);
     if (!url || url.startsWith('https://') || url.startsWith('http://')) {

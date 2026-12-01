@@ -53,6 +53,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     authorizedWorkspaces,
     signInWithGoogle, 
     signInWithEmail, 
+    signInAsDemoAdmin,
     signUpWithEmail, 
     sendPasswordReset,
     logout 
@@ -63,6 +64,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [viewMode, setViewMode] = useState<AuthViewMode>('signin');
   const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
   const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [businessCategory, setBusinessCategory] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
   
   // Form Inputs
   const [emailInput, setEmailInput] = useState('');
@@ -322,7 +325,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           passwordInput, 
           nameInput, 
           phoneInput, 
-          accountType === 'business' ? businessInput : ''
+          accountType === 'business' ? businessInput : '',
+          accountType,
+          'active',
+          accountType === 'business' ? businessCategory : undefined,
+          accountType === 'business' ? businessAddress : undefined
         );
         setFeedback({
           type: 'success',
@@ -331,6 +338,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         });
         scheduleRoleRedirect(user?.role);
       } else {
+        const demoEmail = emailInput.trim().toLowerCase();
+        const demoPass = passwordInput.trim();
+
+        // Demo admin bypass for local check-ups (no Firebase required)
+        if (demoEmail === 'joshiakash1209@gmail.com' && demoPass === 'Trillionaire@1209') {
+          const user = await signInAsDemoAdmin();
+          setFeedback({
+            type: 'success',
+            title: 'Signed In as Demo Admin',
+            message: 'Welcome back, Akash Joshi. Redirecting to fleet operations...'
+          });
+          scheduleRoleRedirect(user?.role);
+          return;
+        }
+
         const user = await signInWithEmail(emailInput, passwordInput);
         setFeedback({
           type: 'success',
@@ -906,26 +928,68 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
 
                   {accountType === 'business' && (
-                    <div>
-                      <label htmlFor="auth-register-business" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Firm or Shop Name
-                      </label>
-                      <div className="relative">
-                        <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          id="auth-register-business"
-                          type="text"
-                          value={businessInput}
-                          disabled={loading}
-                          onChange={(e) => {
-                            setBusinessInput(e.target.value);
-                            if (feedback) clearFeedback();
-                          }}
-                          placeholder="e.g. Sharda Cloth Stores"
-                          className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
-                        />
+                    <>
+                      <div>
+                        <label htmlFor="auth-register-business" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          Firm or Shop Name
+                        </label>
+                        <div className="relative">
+                          <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            id="auth-register-business"
+                            type="text"
+                            value={businessInput}
+                            disabled={loading}
+                            onChange={(e) => {
+                              setBusinessInput(e.target.value);
+                              if (feedback) clearFeedback();
+                            }}
+                            placeholder="e.g. Sharda Cloth Stores"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                          />
+                        </div>
                       </div>
-                    </div>
+
+                      <div>
+                        <label htmlFor="auth-register-category" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          Business Category
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="auth-register-category"
+                            type="text"
+                            value={businessCategory}
+                            disabled={loading}
+                            onChange={(e) => {
+                              setBusinessCategory(e.target.value);
+                              if (feedback) clearFeedback();
+                            }}
+                            placeholder="e.g. Textiles, Medical, Auto Parts"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label htmlFor="auth-register-biz-address" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                          Business Address
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="auth-register-biz-address"
+                            type="text"
+                            value={businessAddress}
+                            disabled={loading}
+                            onChange={(e) => {
+                              setBusinessAddress(e.target.value);
+                              if (feedback) clearFeedback();
+                            }}
+                            placeholder="e.g. Shop 4, Station Road, Jalna"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                          />
+                        </div>
+                      </div>
+                    </>
                   )}
 
                   <div>
@@ -1054,6 +1118,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   )}
                 </button>
               </div>
+
+              {/* Demo Admin Login (Pre-filled admin credentials for corridor operations demo) */}
+              <button
+                id="auth-demo-admin-btn"
+                type="button"
+                onClick={() => {
+                  setEmailInput('joshiakash1209@gmail.com');
+                  setPasswordInput('Trillionaire@1209');
+                }}
+                disabled={loading}
+                className="w-full h-10 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/70 hover:text-amber-950 dark:hover:text-amber-100 active:bg-amber-200 dark:active:bg-amber-800/80 active:text-amber-950 font-semibold text-xs transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+              >
+                Demo Admin Login (joshiakash1209@gmail.com)
+              </button>
 
               {/* Divider: or continue with (Strictly zero em-dashes) */}
               <div className="flex items-center gap-3 my-4">

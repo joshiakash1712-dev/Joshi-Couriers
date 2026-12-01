@@ -17,6 +17,29 @@ import {
   updateUserRoleByAdmin,
 } from './src/db/users.ts';
 import {
+  listBusinessCategories,
+  createBusinessCategory,
+  updateBusinessCategory,
+  deleteBusinessCategory,
+} from './src/db/business-categories.ts';
+import {
+  listSavedReceivers,
+  createSavedReceiver,
+  updateSavedReceiver,
+  deleteSavedReceiver,
+  searchSavedReceivers,
+} from './src/db/saved-receivers.ts';
+import {
+  listFinancialTransactions,
+  createFinancialTransaction,
+  updateFinancialTransaction,
+  getDailyCollectionReport,
+  getMonthlyReport,
+  getVendorReport,
+  getReceiverReport,
+  searchFinancialTransactions,
+} from './src/db/financial-transactions.ts';
+import {
   createParcelBookingInDb,
   deleteParcelInDb,
   getParcelByTrackingId,
@@ -24,7 +47,18 @@ import {
   updateParcelPaymentInDb,
   updateParcelStatusInDb,
 } from './src/db/parcels.ts';
-import type { ParcelStatus, UserRole } from './src/types.ts';
+import {
+  getPendingApprovalParcels,
+  getParcelsForPickupDate,
+  getAllParcelsForAdmin,
+  approveParcel,
+  rejectParcel,
+  markParcelCollected,
+  markParcelCollectionFailed,
+  scheduleParcelCollection,
+  searchParcels,
+} from './src/db/pickup.ts';
+import type { ParcelStatus, UserRole, AccountType, AccountStatus } from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -292,6 +326,537 @@ async function startServer() {
         res.json({ user: updated });
       } catch (error: any) {
         res.status(400).json({ error: error?.message || 'Failed to update user role.' });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/admin/users/:uid/role',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const targetUid = String(req.params.uid || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const nextRole = body.role as UserRole;
+
+        if (req.dbUser?.uid === targetUid && nextRole !== 'admin') {
+          res.status(400).json({ error: 'You cannot remove your own admin access.' });
+          return;
+        }
+
+        const updated = await updateUserRoleByAdmin(targetUid, nextRole);
+        res.json({ user: updated });
+      } catch (error: any) {
+        res.status(400).json({ error: error?.message || 'Failed to update user role.' });
+      }
+    }
+  );
+
+  /* ======================== Business Categories ======================== */
+  app.get('/api/business/categories', requireAuth, async (_req, res) => {
+    try {
+      const categories = await listBusinessCategories();
+      res.json({ categories });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to load categories.' });
+    }
+  });
+
+  app.post(
+    '/api/business/categories',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const category = await createBusinessCategory({
+          name: typeof body.name === 'string' ? body.name : '',
+          slug: typeof body.slug === 'string' ? body.slug : undefined,
+          description: typeof body.description === 'string' ? body.description : undefined,
+          isActive: (body.isActive !== false && body.isActive !== 'false') ? 'true' : 'false',
+        });
+        res.status(201).json({ category });
+      } catch (error: any) {
+        res.status(400).json({ error: error?.message || 'Failed to create category.' });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/business/categories/:id',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const body = (req.body || {}) as Record<string, unknown>;
+        const category = await updateBusinessCategory(id, {
+          name: typeof body.name === 'string' ? body.name : undefined,
+          slug: typeof body.slug === 'string' ? body.slug : undefined,
+          description: typeof body.description === 'string' ? body.description : undefined,
+          isActive: body.isActive !== undefined ? ((body.isActive !== false && body.isActive !== 'false') ? 'true' : 'false') : undefined,
+        });
+        res.json({ category });
+      } catch (error: any) {
+        res.status(400).json({ error: error?.message || 'Failed to update category.' });
+      }
+    }
+  );
+
+  app.delete(
+    '/api/business/categories/:id',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const deleted = await deleteBusinessCategory(id);
+        if (!deleted) {
+          res.status(404).json({ error: 'Category not found.' });
+          return;
+        }
+        res.json({ deleted: true });
+      } catch (error: any) {
+        res.status(500).json({ error: error?.message || 'Failed to delete category.' });
+      }
+    }
+  );
+
+  /* ======================== Saved Receivers (Business Address Book) ======================== */
+  app.get('/api/business/receivers', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (req.dbUser.accountType !== 'business') {
+        res.status(403).json({ error: 'Business account required.' });
+        return;
+      }
+      const receivers = await listSavedReceivers(req.dbUser.uid);
+      res.json({ receivers });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to load saved receivers.' });
+    }
+  });
+
+  app.post('/api/business/receivers', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (req.dbUser.accountType !== 'business') {
+        res.status(403).json({ error: 'Business account required.' });
+        return;
+      }
+      const body = (req.body || {}) as Record<string, unknown>;
+      const receiver = await createSavedReceiver(req.dbUser.uid, {
+        receiverName: typeof body.receiverName === 'string' ? body.receiverName : '',
+        receiverPhone: typeof body.receiverPhone === 'string' ? body.receiverPhone : '',
+        businessName: typeof body.businessName === 'string' ? body.businessName : undefined,
+        address: typeof body.address === 'string' ? body.address : '',
+        location: typeof body.location === 'string' ? body.location : '',
+        pincode: typeof body.pincode === 'string' ? body.pincode : undefined,
+        notes: typeof body.notes === 'string' ? body.notes : undefined,
+      });
+      res.status(201).json({ receiver });
+    } catch (error: any) {
+      res.status(400).json({ error: error?.message || 'Failed to save receiver.' });
+    }
+  });
+
+  app.patch('/api/business/receivers/:id', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (req.dbUser.accountType !== 'business') {
+        res.status(403).json({ error: 'Business account required.' });
+        return;
+      }
+      const id = Number(req.params.id);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const receiver = await updateSavedReceiver(id, req.dbUser.uid, {
+        receiverName: typeof body.receiverName === 'string' ? body.receiverName : undefined,
+        receiverPhone: typeof body.receiverPhone === 'string' ? body.receiverPhone : undefined,
+        businessName: typeof body.businessName === 'string' ? body.businessName : undefined,
+        address: typeof body.address === 'string' ? body.address : undefined,
+        location: typeof body.location === 'string' ? body.location : undefined,
+        pincode: typeof body.pincode === 'string' ? body.pincode : undefined,
+        notes: typeof body.notes === 'string' ? body.notes : undefined,
+      });
+      res.json({ receiver });
+    } catch (error: any) {
+      res.status(400).json({ error: error?.message || 'Failed to update receiver.' });
+    }
+  });
+
+  app.delete('/api/business/receivers/:id', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (req.dbUser.accountType !== 'business') {
+        res.status(403).json({ error: 'Business account required.' });
+        return;
+      }
+      const id = Number(req.params.id);
+      const deleted = await deleteSavedReceiver(id, req.dbUser.uid);
+      if (!deleted) {
+        res.status(404).json({ error: 'Receiver not found or access denied.' });
+        return;
+      }
+      res.json({ deleted: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to delete receiver.' });
+    }
+  });
+
+  app.get('/api/business/receivers/search', requireAuth, async (req: AuthRequest, res) => {
+    try {
+      if (!req.dbUser) {
+        res.status(401).json({ error: 'Unauthorized' });
+        return;
+      }
+      if (req.dbUser.accountType !== 'business') {
+        res.status(403).json({ error: 'Business account required.' });
+        return;
+      }
+      const query = String(req.query.q || '');
+      if (!query) {
+        res.status(400).json({ error: 'Search query is required.' });
+        return;
+      }
+      const receivers = await searchSavedReceivers(req.dbUser.uid, query);
+      res.json({ receivers });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Search failed.' });
+    }
+  });
+
+  /* ======================== Financial Transactions ======================== */
+  app.get('/api/financial/transactions', requireAuth, requireStaff, async (_req, res) => {
+    try {
+      const transactions = await listFinancialTransactions();
+      res.json({ transactions });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to load transactions.' });
+    }
+  });
+
+  app.post(
+    '/api/financial/transactions',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const transaction = await createFinancialTransaction({
+          trackingId: typeof body.trackingId === 'string' ? body.trackingId : '',
+          senderName: typeof body.senderName === 'string' ? body.senderName : '',
+          senderBusiness: typeof body.senderBusiness === 'string' ? body.senderBusiness : undefined,
+          receiverName: typeof body.receiverName === 'string' ? body.receiverName : '',
+          receiverPhone: typeof body.receiverPhone === 'string' ? body.receiverPhone : '',
+          charge: typeof body.charge === 'number' ? body.charge : 0,
+          amountReceived:
+            typeof body.amountReceived === 'number' ? body.amountReceived : 0,
+          paymentStatus:
+            body.paymentStatus === 'paid' || body.paymentStatus === 'partially_paid' || body.paymentStatus === 'unpaid'
+              ? body.paymentStatus
+              : 'unpaid',
+          paymentMethod: body.paymentMethod === 'cash' || body.paymentMethod === 'upi' ? body.paymentMethod : undefined,
+          paymentTimestamp: typeof body.paymentTimestamp === 'string' ? new Date(body.paymentTimestamp) : undefined,
+          collectedBy: typeof body.collectedBy === 'string' ? body.collectedBy : undefined,
+          transactionRef: typeof body.transactionRef === 'string' ? body.transactionRef : undefined,
+        });
+        res.status(201).json({ transaction });
+      } catch (error: any) {
+        res.status(400).json({ error: error?.message || 'Failed to record transaction.' });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/financial/transactions/:id',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const id = Number(req.params.id);
+        const body = (req.body || {}) as Record<string, unknown>;
+        const transaction = await updateFinancialTransaction(id, {
+          senderName: typeof body.senderName === 'string' ? body.senderName : undefined,
+          senderBusiness: typeof body.senderBusiness === 'string' ? body.senderBusiness : undefined,
+          receiverName: typeof body.receiverName === 'string' ? body.receiverName : undefined,
+          receiverPhone: typeof body.receiverPhone === 'string' ? body.receiverPhone : undefined,
+          charge: typeof body.charge === 'number' ? body.charge : undefined,
+          amountReceived:
+            typeof body.amountReceived === 'number' ? body.amountReceived : undefined,
+          paymentStatus:
+            body.paymentStatus === 'paid' || body.paymentStatus === 'partially_paid' || body.paymentStatus === 'unpaid'
+              ? body.paymentStatus
+              : undefined,
+          paymentMethod:
+            body.paymentMethod === 'cash' || body.paymentMethod === 'upi'
+              ? body.paymentMethod
+              : undefined,
+          paymentTimestamp: typeof body.paymentTimestamp === 'string' ? new Date(body.paymentTimestamp) : undefined,
+          collectedBy: typeof body.collectedBy === 'string' ? body.collectedBy : undefined,
+          transactionRef: typeof body.transactionRef === 'string' ? body.transactionRef : undefined,
+        });
+        res.json({ transaction });
+      } catch (error: any) {
+        res.status(400).json({ error: error?.message || 'Failed to update transaction.' });
+      }
+    }
+  );
+
+  app.get('/api/financial/transactions/search', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const query = String(req.query.q || '');
+      if (!query) {
+        res.status(400).json({ error: 'Search query is required.' });
+        return;
+      }
+      const transactions = await searchFinancialTransactions(query);
+      res.json({ transactions });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Search failed.' });
+    }
+  });
+
+  /* ======================== Financial Reports ======================== */
+  app.get('/api/financial/daily-report', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const date = String(req.query.date || '');
+      if (!date) {
+        res.status(400).json({ error: 'Date is required (YYYY-MM-DD).' });
+        return;
+      }
+      const report = await getDailyCollectionReport(date);
+      res.json({ report });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to generate daily report.' });
+    }
+  });
+
+  app.get('/api/financial/monthly-report', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const month = String(req.query.month || '');
+      if (!month) {
+        res.status(400).json({ error: 'Month is required (YYYY-MM).' });
+        return;
+      }
+      const report = await getMonthlyReport(month);
+      res.json({ report });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to generate monthly report.' });
+    }
+  });
+
+  app.get('/api/financial/vendor-report', requireAuth, requireStaff, async (_req, res) => {
+    try {
+      const report = await getVendorReport();
+      res.json({ report });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to generate vendor report.' });
+    }
+  });
+
+  app.get('/api/financial/receiver-report', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const receiverPhone = String(req.query.phone || '');
+      if (!receiverPhone) {
+        res.status(400).json({ error: 'Receiver phone is required.' });
+        return;
+      }
+      const report = await getReceiverReport(receiverPhone);
+      res.json({ report });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to generate receiver report.' });
+    }
+  });
+
+  /* ======================== Daily Pickup Management ======================== */
+  app.get(
+    '/api/pickup/pending-approval',
+    requireAuth,
+    requireStaff,
+    async (_req, res) => {
+      try {
+        const parcelsList = await getPendingApprovalParcels();
+        res.json({ parcels: parcelsList });
+      } catch (error: any) {
+        res.status(500).json({ error: error?.message || 'Failed to load pending approvals.' });
+      }
+    }
+  );
+
+  app.get('/api/pickup/daily', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const date = String(req.query.date || '');
+      if (!date) {
+        res.status(400).json({ error: 'Date is required (YYYY-MM-DD).' });
+        return;
+      }
+      const parcelsList = await getParcelsForPickupDate(date);
+      res.json({ parcels: parcelsList, date });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to load daily pickup list.' });
+    }
+  });
+
+  app.get('/api/pickup/all', requireAuth, requireStaff, async (_req, res) => {
+    try {
+      const parcelsList = await getAllParcelsForAdmin();
+      res.json({ parcels: parcelsList });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Failed to load parcels.' });
+    }
+  });
+
+  app.get('/api/pickup/search', requireAuth, requireStaff, async (req, res) => {
+    try {
+      const query = String(req.query.q || '');
+      if (!query) {
+        res.status(400).json({ error: 'Search query is required.' });
+        return;
+      }
+      const parcelsList = await searchParcels(query);
+      res.json({ parcels: parcelsList });
+    } catch (error: any) {
+      res.status(500).json({ error: error?.message || 'Search failed.' });
+    }
+  });
+
+  app.patch(
+    '/api/pickup/:trackingId/approve',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const trackingId = String(req.params.trackingId || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const parcel = await approveParcel(
+          trackingId,
+          req.dbUser?.uid || 'unknown',
+          typeof body.collectionDate === 'string' ? body.collectionDate : undefined,
+          typeof body.fare === 'number' ? body.fare : undefined,
+          typeof body.note === 'string' ? body.note : undefined
+        );
+        res.json({ parcel });
+      } catch (error: any) {
+        const message = error?.message || 'Failed to approve parcel.';
+        if (message.startsWith('NOT_FOUND:')) {
+          res.status(404).json({ error: message.replace('NOT_FOUND: ', '') });
+          return;
+        }
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/pickup/:trackingId/reject',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const trackingId = String(req.params.trackingId || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const parcel = await rejectParcel(
+          trackingId,
+          req.dbUser?.uid || 'unknown',
+          typeof body.reason === 'string' ? body.reason : ''
+        );
+        res.json({ parcel });
+      } catch (error: any) {
+        const message = error?.message || 'Failed to reject parcel.';
+        if (message.startsWith('NOT_FOUND:')) {
+          res.status(404).json({ error: message.replace('NOT_FOUND: ', '') });
+          return;
+        }
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/pickup/:trackingId/collect',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const trackingId = String(req.params.trackingId || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const parcel = await markParcelCollected(
+          trackingId,
+          typeof body.collectedBy === 'string' ? body.collectedBy : req.dbUser?.uid || 'unknown',
+          typeof body.note === 'string' ? body.note : undefined
+        );
+        res.json({ parcel });
+      } catch (error: any) {
+        const message = error?.message || 'Failed to collect parcel.';
+        if (message.startsWith('NOT_FOUND:')) {
+          res.status(404).json({ error: message.replace('NOT_FOUND: ', '') });
+          return;
+        }
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/pickup/:trackingId/collection-fail',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const trackingId = String(req.params.trackingId || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const parcel = await markParcelCollectionFailed(
+          trackingId,
+          typeof body.collectedBy === 'string' ? body.collectedBy : req.dbUser?.uid || 'unknown',
+          typeof body.reason === 'string' ? body.reason : '',
+          typeof body.rescheduleDate === 'string' ? body.rescheduleDate : undefined
+        );
+        res.json({ parcel });
+      } catch (error: any) {
+        const message = error?.message || 'Failed to record collection failure.';
+        if (message.startsWith('NOT_FOUND:')) {
+          res.status(404).json({ error: message.replace('NOT_FOUND: ', '') });
+          return;
+        }
+        res.status(400).json({ error: message });
+      }
+    }
+  );
+
+  app.patch(
+    '/api/pickup/:trackingId/schedule',
+    requireAuth,
+    requireStaff,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const trackingId = String(req.params.trackingId || '');
+        const body = (req.body || {}) as Record<string, unknown>;
+        const parcel = await scheduleParcelCollection(
+          trackingId,
+          typeof body.collectionDate === 'string' ? body.collectionDate : '',
+          req.dbUser?.uid || 'unknown'
+        );
+        res.json({ parcel });
+      } catch (error: any) {
+        const message = error?.message || 'Failed to schedule parcel.';
+        if (message.startsWith('NOT_FOUND:')) {
+          res.status(404).json({ error: message.replace('NOT_FOUND: ', '') });
+          return;
+        }
+        res.status(400).json({ error: message });
       }
     }
   );
