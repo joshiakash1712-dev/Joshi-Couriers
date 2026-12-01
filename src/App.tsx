@@ -17,6 +17,7 @@ import { BookingModal } from './components/BookingModal';
 import { AuthModal } from './components/AuthModal';
 import { CustomerParcelsModal } from './components/CustomerParcelsModal';
 import { AdminDashboardModal } from './components/AdminDashboardModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { useBodyScrollLock } from './hooks/useBodyScrollLock';
 
 function MainApp() {
@@ -151,14 +152,16 @@ function MainApp() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthParcelProvider>
-        <ToastProvider>
-          <NotificationProvider>
-            <MainApp />
-          </NotificationProvider>
-        </ToastProvider>
-      </AuthParcelProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthParcelProvider>
+          <ToastProvider>
+            <NotificationProvider>
+              <MainApp />
+            </NotificationProvider>
+          </ToastProvider>
+        </AuthParcelProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

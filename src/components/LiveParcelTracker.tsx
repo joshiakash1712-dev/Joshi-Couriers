@@ -50,17 +50,27 @@ export const LiveParcelTracker: React.FC = () => {
       return;
     }
 
+    let cancelled = false;
     setIsLoading(true);
 
     // Initial fetch to get parcel immediately
-    fetchParcelByTrackingId(activeTrackingId).then((parcel) => {
-      setTrackedParcel(parcel);
-      setIsLoading(false);
-      setHasSearched(true);
-    });
+    fetchParcelByTrackingId(activeTrackingId)
+      .then((parcel) => {
+        if (cancelled) return;
+        setTrackedParcel(parcel);
+        setIsLoading(false);
+        setHasSearched(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setTrackedParcel(null);
+        setIsLoading(false);
+        setHasSearched(true);
+      });
 
-    // Subscribe to real-time changes in Firestore or local state
+    // Subscribe to real-time changes from backend tracker and live listeners
     const unsubscribe = subscribeToParcel(activeTrackingId, (liveParcel) => {
+      if (cancelled) return;
       if (liveParcel) {
         setTrackedParcel(liveParcel);
       }
@@ -68,6 +78,7 @@ export const LiveParcelTracker: React.FC = () => {
     });
 
     return () => {
+      cancelled = true;
       unsubscribe();
     };
   }, [activeTrackingId, fetchParcelByTrackingId, subscribeToParcel]);
@@ -112,6 +123,42 @@ export const LiveParcelTracker: React.FC = () => {
 
   const getStatusDetails = (status: ParcelStatus) => {
     switch (status) {
+      case 'pending_approval':
+        return {
+          label: 'Pending Admin Confirmation',
+          badgeBg: 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30',
+          dotBg: 'bg-amber-500',
+          icon: Clock,
+          stepIndex: 0,
+          description: 'Booking registered online. Awaiting dispatch confirmation from Joshi Couriers team.',
+        };
+      case 'ordered':
+        return {
+          label: 'Confirmed for Morning Run',
+          badgeBg: 'bg-blue-500/15 text-blue-800 dark:text-blue-300 border-blue-500/30',
+          dotBg: 'bg-blue-500',
+          icon: CheckCircle2,
+          stepIndex: 0,
+          description: 'Order approved for Jalna doorstep pickup and morning corridor dispatch.',
+        };
+      case 'picked':
+        return {
+          label: 'Picked Up & Loaded in Van',
+          badgeBg: 'bg-indigo-500/15 text-indigo-800 dark:text-indigo-300 border-indigo-500/30',
+          dotBg: 'bg-indigo-500',
+          icon: Truck,
+          stepIndex: 1,
+          description: 'Transporter has received the parcel in Mahindra Maxximo MH21 V 6370.',
+        };
+      case 'shipped':
+        return {
+          label: 'Delivered Safely',
+          badgeBg: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/30',
+          dotBg: 'bg-emerald-500',
+          icon: CheckCircle2,
+          stepIndex: 5,
+          description: 'Parcel delivered safely hand-to-hand to receiver. Handover complete.',
+        };
       case 'pickup_scheduled':
         return {
           label: 'Pickup Scheduled',
@@ -168,7 +215,7 @@ export const LiveParcelTracker: React.FC = () => {
         };
       default:
         return {
-          label: status,
+          label: String(status).replace(/_/g, ' '),
           badgeBg: 'bg-slate-500/15 text-slate-700 dark:text-slate-200 border-slate-500/30',
           dotBg: 'bg-slate-500',
           icon: Package,

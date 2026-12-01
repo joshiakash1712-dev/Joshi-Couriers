@@ -86,6 +86,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const [submitted, setSubmitted] = useState(false);
 
+  // Reset confirmation view whenever modal closes so next booking starts fresh
+  useEffect(() => {
+    if (!isOpen) {
+      setSubmitted(false);
+      setCreatedParcelId(null);
+    }
+  }, [isOpen]);
+
   const fromLocation = ROUTE_LOCATIONS.find(l => l.id === formData.fromLocationId) || ROUTE_LOCATIONS[0];
   const toLocation = ROUTE_LOCATIONS.find(l => l.id === formData.toLocationId) || ROUTE_LOCATIONS[ROUTE_LOCATIONS.length - 1];
 
@@ -171,6 +179,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       return;
     }
 
+    const phoneDigits = (formData.senderPhone || '').replace(/\D/g, '');
+    if (phoneDigits.length < 7) {
+      toast.error('Please enter a valid 10-digit phone or WhatsApp number.', {
+        title: 'Valid Phone Required',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const fee = getEstimatedFee();
@@ -207,9 +223,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         });
         if (onOpenAuth) onOpenAuth();
       } else {
-        toast.error('Could not save your parcel booking to the database. Please check your connection and try again.', {
-          title: 'Booking Save Failed',
-        });
+        toast.error(
+          err?.message || 'Could not save your parcel booking. Please check your connection and try again.',
+          {
+            title: 'Booking Save Failed',
+          }
+        );
       }
     } finally {
       setIsSubmitting(false);

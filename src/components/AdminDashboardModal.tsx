@@ -23,12 +23,14 @@ import {
   ChevronDown,
   RefreshCw,
   Trash2,
-  Lock
+  Lock,
+  Users
 } from 'lucide-react';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
-import { ParcelItem, ParcelStatus } from '../types';
+import { apiAdminListUsers, apiAdminUpdateUserRole } from '../lib/api';
+import { ParcelItem, ParcelStatus, UserProfile, UserRole } from '../types';
 
 interface AdminDashboardModalProps {
   isOpen: boolean;
@@ -74,7 +76,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const [activeTab, setActiveTab] = useState<'manifest' | 'analytics' | 'tripsheet'>('manifest');
+  const [activeTab, setActiveTab] = useState<'manifest' | 'analytics' | 'tripsheet' | 'users'>('manifest');
   const [manifestSearch, setManifestSearch] = useState('');
   const [selectedPhaseFilter, setSelectedPhaseFilter] = useState<'all' | 'pending_approval' | 'ordered' | 'picked' | 'shipped'>('all');
   const [selectedRouteFilter, setSelectedRouteFilter] = useState<string>('all');
@@ -84,6 +86,30 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [managedUsers, setManagedUsers] = useState<UserProfile[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [updatingRoleUid, setUpdatingRoleUid] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'users' || !isVerifiedAdmin) return;
+    let active = true;
+    setLoadingUsers(true);
+    apiAdminListUsers()
+      .then((list) => {
+        if (active) setManagedUsers(list);
+      })
+      .catch((err: any) => {
+        if (active) {
+          toast.error(err?.message || 'Could not load registered accounts.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingUsers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, activeTab, isVerifiedAdmin, toast]);
 
   // Phase counts
   const phaseCounts = useMemo(() => {
@@ -247,28 +273,58 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const handleStatusChange = async (parcelId: string, newStatus: ParcelStatus) => {
-    await updateParcelStatus(parcelId, newStatus);
-    const friendly = newStatus.replace(/_/g, ' ');
-    toast.success(`Consignment ${parcelId} updated to ${friendly}.`, {
-      title: 'Status Updated',
-      meta: { trackingId: parcelId },
-      duration: 3000,
-    });
+    try {
+      await updateParcelStatus(parcelId, newStatus);
+      const friendly = newStatus.replace(/_/g, ' ');
+      toast.success(`Consignment ${parcelId} updated to ${friendly}.`, {
+        title: 'Status Updated',
+        meta: { trackingId: parcelId },
+        duration: 3000,
+      });
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not update consignment status. Please try again.', {
+        title: 'Update Failed',
+      });
+    }
+  };
+
+  const handleRoleChange = async (targetUser: UserProfile, nextRole: UserRole) => {
+    setUpdatingRoleUid(targetUser.id);
+    try {
+      const updated = await apiAdminUpdateUserRole(targetUser.id, nextRole);
+      setManagedUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      toast.success(`Updated ${updated.name}'s access level to ${updated.role}.`, {
+        title: 'Access Role Updated',
+        duration: 3000,
+      });
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not update account role.', {
+        title: 'Role Update Failed',
+      });
+    } finally {
+      setUpdatingRoleUid(null);
+    }
   };
 
   const handlePaymentToggle = async (parcel: ParcelItem) => {
     const nextStatus = parcel.paymentStatus === 'collected' ? 'pending' : 'collected';
-    await updateParcelPayment(parcel.id, nextStatus);
-    toast.success(
-      nextStatus === 'collected' 
-        ? `Marked ₹${parcel.fare} collected for ${parcel.id}.` 
-        : `Marked ₹${parcel.fare} pending for ${parcel.id}.`,
-      {
-        title: nextStatus === 'collected' ? 'Payment Collected' : 'Payment Marked Pending',
-        meta: { trackingId: parcel.id },
-        duration: 3000,
-      }
-    );
+    try {
+      await updateParcelPayment(parcel.id, nextStatus);
+      toast.success(
+        nextStatus === 'collected'
+          ? `Marked ₹${parcel.fare} collected for ${parcel.id}.`
+          : `Marked ₹${parcel.fare} pending for ${parcel.id}.`,
+        {
+          title: nextStatus === 'collected' ? 'Payment Collected' : 'Payment Marked Pending',
+          meta: { trackingId: parcel.id },
+          duration: 3000,
+        }
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not update payment status. Please try again.', {
+        title: 'Payment Update Failed',
+      });
+    }
   };
 
   const handleBulkApprove = async () => {
@@ -548,6 +604,20 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <FileText className="w-4 h-4" />
             <span>Driver Trip Sheet (Print / Dispatch)</span>
           </button>
+
+          {isVerifiedAdmin && (
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
+                activeTab === 'users'
+                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>Accounts &amp; Staff Access</span>
+            </button>
+          )}
         </div>
 
         {/* Tab 1: Live Parcel Manifest & Status Controls */}
@@ -881,12 +951,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           {isPending && (
                             <button
                               type="button"
-                              onClick={() => {
-                                approveParcelOrder(parcel.id);
-                                toast.success(`Order ${parcel.id} approved by admin. Status set to Ordered.`, {
-                                  title: 'Order Approved',
-                                  meta: { trackingId: parcel.id },
-                                });
+                              onClick={async () => {
+                                try {
+                                  await approveParcelOrder(parcel.id);
+                                  toast.success(`Order ${parcel.id} approved by admin. Status set to Ordered.`, {
+                                    title: 'Order Approved',
+                                    meta: { trackingId: parcel.id },
+                                  });
+                                } catch (err: any) {
+                                  toast.error(err?.message || 'Could not approve order. Please try again.', {
+                                    title: 'Approval Failed',
+                                  });
+                                }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
                             >
@@ -898,12 +974,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           {isOrdered && (
                             <button
                               type="button"
-                              onClick={() => {
-                                markParcelPicked(parcel.id);
-                                toast.success(`Parcel ${parcel.id} marked as Picked in Mahindra Maxximo MH21 V 6370.`, {
-                                  title: 'Transporter Received',
-                                  meta: { trackingId: parcel.id },
-                                });
+                              onClick={async () => {
+                                try {
+                                  await markParcelPicked(parcel.id);
+                                  toast.success(`Parcel ${parcel.id} marked as Picked in Mahindra Maxximo MH21 V 6370.`, {
+                                    title: 'Transporter Received',
+                                    meta: { trackingId: parcel.id },
+                                  });
+                                } catch (err: any) {
+                                  toast.error(err?.message || 'Could not mark parcel as picked. Please try again.', {
+                                    title: 'Update Failed',
+                                  });
+                                }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
                             >
@@ -915,12 +997,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           {isPicked && (
                             <button
                               type="button"
-                              onClick={() => {
-                                markParcelShipped(parcel.id);
-                                toast.success(`Parcel ${parcel.id} delivered safely to receiver. Handover complete.`, {
-                                  title: 'Delivery Completed',
-                                  meta: { trackingId: parcel.id },
-                                });
+                              onClick={async () => {
+                                try {
+                                  await markParcelShipped(parcel.id);
+                                  toast.success(`Parcel ${parcel.id} delivered safely to receiver. Handover complete.`, {
+                                    title: 'Delivery Completed',
+                                    meta: { trackingId: parcel.id },
+                                  });
+                                } catch (err: any) {
+                                  toast.error(err?.message || 'Could not complete parcel delivery. Please try again.', {
+                                    title: 'Update Failed',
+                                  });
+                                }
                               }}
                               className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
                             >
@@ -1468,6 +1556,95 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
             </div>
 
+          </div>
+        )}
+
+        {/* Tab 4: Accounts & Staff Access (Verified Admin Only) */}
+        {activeTab === 'users' && isVerifiedAdmin && (
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <span>Registered Accounts &amp; Dispatch Staff Roles</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Grant Team permission to drivers or dispatch coordinators so they can update parcel delivery statuses.
+                </p>
+              </div>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+                {managedUsers.length} Registered Accounts
+              </span>
+            </div>
+
+            {loadingUsers ? (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <span>Loading registered accounts...</span>
+              </div>
+            ) : managedUsers.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+                No registered customer accounts yet.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {managedUsers.map((u) => {
+                  const isSelf = u.id === currentUser?.id;
+                  return (
+                    <div
+                      key={u.id}
+                      className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                            {u.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                              u.role === 'admin'
+                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200'
+                                : u.role === 'team'
+                                ? 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                          {isSelf && (
+                            <span className="text-[10px] font-semibold text-[#0038BD] dark:text-blue-300">
+                              (Current Session)
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                          {u.email || 'No email'}
+                          {u.phone ? ` • ${u.phone}` : ''}
+                          {u.businessName ? ` • ${u.businessName}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          value={u.role}
+                          disabled={isSelf || updatingRoleUid === u.id}
+                          onChange={(e) => handleRoleChange(u, e.target.value as UserRole)}
+                          aria-label={`Access role for ${u.name}`}
+                          className="text-xs font-bold rounded-xl px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 disabled:opacity-60 min-h-[38px] cursor-pointer"
+                        >
+                          <option value="customer">Customer</option>
+                          <option value="team">Dispatch Team</option>
+                          <option value="admin">Administrator</option>
+                        </select>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

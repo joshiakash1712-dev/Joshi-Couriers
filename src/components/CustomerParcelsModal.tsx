@@ -190,9 +190,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
 
   // Filter parcels
   const filteredParcels = userParcels.filter(p => {
+    const isCompleted = p.status === 'delivered' || p.status === 'shipped';
     // Status filter
-    if (statusFilter === 'active' && p.status === 'delivered') return false;
-    if (statusFilter === 'delivered' && p.status !== 'delivered') return false;
+    if (statusFilter === 'active' && isCompleted) return false;
+    if (statusFilter === 'delivered' && !isCompleted) return false;
 
     // Search query
     if (searchQuery.trim()) {
@@ -206,8 +207,8 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
     return true;
   });
 
-  const activeCount = userParcels.filter(p => p.status !== 'delivered').length;
-  const deliveredCount = userParcels.filter(p => p.status === 'delivered').length;
+  const activeCount = userParcels.filter(p => p.status !== 'delivered' && p.status !== 'shipped').length;
+  const deliveredCount = userParcels.filter(p => p.status === 'delivered' || p.status === 'shipped').length;
   const totalFreight = userParcels.reduce((sum, p) => sum + p.fare, 0);
 
   return (

@@ -339,6 +339,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           message: 'The email or password does not match our records. Please verify or reset your password.',
           field: 'password'
         });
+      } else if (err.code === 'auth/operation-not-allowed') {
+        setFeedback({
+          type: 'error',
+          title: 'Use Google Sign-In',
+          message: 'Email and password sign-in is not enabled on this project yet. Please click "Continue with Google" below.',
+          field: 'general'
+        });
+      } else if (err.code === 'auth/too-many-requests') {
+        setFeedback({
+          type: 'error',
+          title: 'Too Many Attempts',
+          message: 'Access is temporarily paused after repeated attempts. Please wait a minute or sign in with Google.',
+          field: 'general'
+        });
       } else if (err.code === 'auth/email-already-in-use') {
         setFeedback({
           type: 'error',
