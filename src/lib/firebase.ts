@@ -27,7 +27,8 @@ import {
   orderBy, 
   onSnapshot, 
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  writeBatch
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -126,6 +127,7 @@ export {
   orderBy, 
   onSnapshot, 
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  writeBatch
 };
 export type { FirebaseUser };

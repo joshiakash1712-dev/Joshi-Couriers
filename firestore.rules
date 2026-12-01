@@ -119,6 +119,40 @@ service cloud.firestore {
         data.history is list && data.history.size() >= 1 && data.history.size() <= 100 && data.history[0] is map;
     }
 
+    function isValidTrackingSummary(data) {
+      return data.keys().hasOnly([
+          'id', 'fromLocationId', 'fromCity', 'toLocationId', 'toCity',
+          'parcelType', 'weightCategory', 'fare', 'paymentMode',
+          'paymentStatus', 'status', 'createdAt', 'scheduledDeliveryDate',
+          'deliverySlot', 'history'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'fromLocationId', 'fromCity', 'toLocationId', 'toCity',
+          'parcelType', 'weightCategory', 'fare', 'paymentMode',
+          'paymentStatus', 'status', 'createdAt', 'scheduledDeliveryDate',
+          'deliverySlot', 'history'
+        ]) &&
+        isValidId(data.id) &&
+        data.fromLocationId is string && data.fromLocationId.size() <= 80 &&
+        data.fromCity is string && data.fromCity.size() <= 100 &&
+        data.toLocationId is string && data.toLocationId.size() <= 80 &&
+        data.toCity is string && data.toCity.size() <= 100 &&
+        data.parcelType is string && data.parcelType.size() <= 150 &&
+        data.weightCategory is string && data.weightCategory.size() <= 100 &&
+        data.fare is number && data.fare >= 0 && data.fare <= 50000 &&
+        data.paymentMode in ['cash_on_delivery', 'upi_on_delivery'] &&
+        data.paymentStatus in ['pending', 'collected'] &&
+        data.status in [
+          'pending_approval', 'ordered', 'picked', 'shipped',
+          'pickup_scheduled', 'picked_up', 'in_transit',
+          'arrived_partur', 'out_for_delivery', 'delivered'
+        ] &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.scheduledDeliveryDate is string && data.scheduledDeliveryDate.size() <= 40 &&
+        data.deliverySlot is string && data.deliverySlot.size() <= 120 &&
+        data.history is list && data.history.size() >= 1 && data.history.size() <= 100 && data.history[0] is map;
+    }
+
     // Connection test document (authenticated read only; client writes forbidden)
     match /test/{docId} {
       allow get: if isValidId(docId) && isSignedIn();
@@ -163,6 +197,7 @@ service cloud.firestore {
       allow list: if isSignedIn() && (
         existing().userId == request.auth.uid ||
         (request.auth.token.email_verified == true && 'senderEmail' in existing() && existing().senderEmail == request.auth.token.email) ||
+        (request.auth.token.email_verified == true && 'receiverEmail' in existing() && existing().receiverEmail == request.auth.token.email) ||
         isStaff()
       );
       allow create: if isValidId(parcelId) &&
@@ -183,6 +218,25 @@ service cloud.firestore {
           isAdmin()
         );
       allow delete: if isValidId(parcelId) && isAdmin();
+    }
+
+    // Public non-PII tracking projection: exact-ID lookup allowed without exposing PII; list forbidden
+    match /parcel_tracking/{trackingId} {
+      allow get: if isValidId(trackingId);
+      allow list: if false;
+      allow create: if isValidId(trackingId) &&
+        isSignedIn() &&
+        isValidTrackingSummary(incoming()) &&
+        incoming().id == trackingId &&
+        existsAfter(/databases/$(database)/documents/parcels/$(trackingId)) &&
+        (isStaff() || getAfter(/databases/$(database)/documents/parcels/$(trackingId)).data.userId == request.auth.uid);
+      allow update: if isValidId(trackingId) &&
+        isStaff() &&
+        isValidTrackingSummary(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'history']) || isAdmin());
+      allow delete: if isValidId(trackingId) && isAdmin();
     }
 
     match /{document=**} {

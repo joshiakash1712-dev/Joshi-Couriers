@@ -25,7 +25,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { useAuthParcel } from '../context/AuthParcelContext';
+import { useAuthParcel, normalizeTrackingId } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { ParcelItem, ParcelStatus } from '../types';
 
@@ -85,15 +85,16 @@ export const LiveParcelTracker: React.FC = () => {
 
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const cleanId = trackingInput.trim().toUpperCase();
+    const cleanId = normalizeTrackingId(trackingInput);
     if (!cleanId) {
-      toast.warning('Please enter a tracking ID (e.g. JC-84920)', {
+      toast.warning('Please enter a tracking ID (e.g. JC-849200 or 849200)', {
         title: 'Tracking ID Required',
       });
       inputRef.current?.focus();
       return;
     }
 
+    setTrackingInput(cleanId);
     setActiveTrackingId(cleanId);
   };
 

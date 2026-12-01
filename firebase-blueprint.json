@@ -88,6 +88,59 @@
         "deliverySlot",
         "history"
       ]
+    },
+    "ParcelTrackingSummary": {
+      "title": "ParcelTrackingSummary",
+      "description": "Public non-PII live parcel milestone lookup keyed by tracking ID",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "fromLocationId": { "type": "string", "maxLength": 80 },
+        "fromCity": { "type": "string", "maxLength": 100 },
+        "toLocationId": { "type": "string", "maxLength": 80 },
+        "toCity": { "type": "string", "maxLength": 100 },
+        "parcelType": { "type": "string", "maxLength": 150 },
+        "weightCategory": { "type": "string", "maxLength": 100 },
+        "fare": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["cash_on_delivery", "upi_on_delivery"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "collected"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_approval",
+            "ordered",
+            "picked",
+            "shipped",
+            "pickup_scheduled",
+            "picked_up",
+            "in_transit",
+            "arrived_partur",
+            "out_for_delivery",
+            "delivered"
+          ]
+        },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "scheduledDeliveryDate": { "type": "string", "maxLength": 40 },
+        "deliverySlot": { "type": "string", "maxLength": 120 },
+        "history": { "type": "array", "description": "Sanitized shipment milestones without PII" }
+      },
+      "required": [
+        "id",
+        "fromLocationId",
+        "fromCity",
+        "toLocationId",
+        "toCity",
+        "parcelType",
+        "weightCategory",
+        "fare",
+        "paymentMode",
+        "paymentStatus",
+        "status",
+        "createdAt",
+        "scheduledDeliveryDate",
+        "deliverySlot",
+        "history"
+      ]
     }
   },
   "firestore": {
@@ -98,6 +151,10 @@
     "/parcels/{parcelId}": {
       "schema": "ParcelItem",
       "description": "Parcel delivery bookings collection preserved until deleted by admin"
+    },
+    "/parcel_tracking/{trackingId}": {
+      "schema": "ParcelTrackingSummary",
+      "description": "Public non-PII tracking projection for exact-ID lookup"
     }
   }
 }

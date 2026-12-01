@@ -29,7 +29,6 @@ import {
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
-import { apiAdminListUsers, apiAdminUpdateUserRole } from '../lib/api';
 import { ParcelItem, ParcelStatus, UserProfile, UserRole } from '../types';
 
 interface AdminDashboardModalProps {
@@ -56,7 +55,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     updateParcelPayment,
     deleteParcel,
     bulkApproveOrders,
-    bulkMarkPicked
+    bulkMarkPicked,
+    listAllUsers,
+    updateUserRole
   } = useAuthParcel();
   
   const toast = useToast();
@@ -94,7 +95,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     if (!isOpen || activeTab !== 'users' || !isVerifiedAdmin) return;
     let active = true;
     setLoadingUsers(true);
-    apiAdminListUsers()
+    listAllUsers()
       .then((list) => {
         if (active) setManagedUsers(list);
       })
@@ -109,7 +110,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return () => {
       active = false;
     };
-  }, [isOpen, activeTab, isVerifiedAdmin, toast]);
+  }, [isOpen, activeTab, isVerifiedAdmin, listAllUsers, toast]);
 
   // Phase counts
   const phaseCounts = useMemo(() => {
@@ -162,11 +163,26 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         // Text search
         if (manifestSearch.trim()) {
           const q = manifestSearch.toLowerCase().trim();
-          const matchId = p.id.toLowerCase().includes(q);
-          const matchSender = p.senderName.toLowerCase().includes(q) || (p.senderPhone && p.senderPhone.includes(q)) || (p.senderBusiness && p.senderBusiness.toLowerCase().includes(q));
-          const matchReceiver = p.receiverName.toLowerCase().includes(q) || (p.receiverPhone && p.receiverPhone.includes(q)) || (p.deliveryAddress && p.deliveryAddress.toLowerCase().includes(q));
-          const matchItem = p.parcelType.toLowerCase().includes(q) || (p.notes && p.notes.toLowerCase().includes(q));
-          if (!matchId && !matchSender && !matchReceiver && !matchItem) return false;
+          const normalizedQ = q.replace(/^#/, '').replace(/\s+/g, '');
+          const matchId =
+            p.id.toLowerCase().includes(q) ||
+            p.id.toLowerCase().replace(/^jc-/, '').includes(normalizedQ);
+          const matchRoute =
+            p.fromCity.toLowerCase().includes(q) ||
+            p.toCity.toLowerCase().includes(q) ||
+            (p.pickupAddress && p.pickupAddress.toLowerCase().includes(q));
+          const matchSender =
+            p.senderName.toLowerCase().includes(q) ||
+            (p.senderPhone && p.senderPhone.includes(q)) ||
+            (p.senderBusiness && p.senderBusiness.toLowerCase().includes(q));
+          const matchReceiver =
+            p.receiverName.toLowerCase().includes(q) ||
+            (p.receiverPhone && p.receiverPhone.includes(q)) ||
+            (p.deliveryAddress && p.deliveryAddress.toLowerCase().includes(q));
+          const matchItem =
+            p.parcelType.toLowerCase().includes(q) ||
+            (p.notes && p.notes.toLowerCase().includes(q));
+          if (!matchId && !matchRoute && !matchSender && !matchReceiver && !matchItem) return false;
         }
 
         return true;
@@ -291,7 +307,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const handleRoleChange = async (targetUser: UserProfile, nextRole: UserRole) => {
     setUpdatingRoleUid(targetUser.id);
     try {
-      const updated = await apiAdminUpdateUserRole(targetUser.id, nextRole);
+      const updated = await updateUserRole(targetUser.id, nextRole);
       setManagedUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
       toast.success(`Updated ${updated.name}'s access level to ${updated.role}.`, {
         title: 'Access Role Updated',

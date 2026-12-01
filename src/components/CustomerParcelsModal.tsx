@@ -197,12 +197,24 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
 
     // Search query
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchId = p.id.toLowerCase().includes(q);
-      const matchReceiver = p.receiverName.toLowerCase().includes(q);
-      const matchTo = p.toCity.toLowerCase().includes(q);
-      const matchType = p.parcelType.toLowerCase().includes(q);
-      return matchId || matchReceiver || matchTo || matchType;
+      const q = searchQuery.toLowerCase().trim();
+      const compactQ = q.replace(/^#/, '').replace(/\s+/g, '');
+      const matchId =
+        p.id.toLowerCase().includes(q) ||
+        p.id.toLowerCase().replace(/^jc-/, '').includes(compactQ);
+      const matchReceiver =
+        p.receiverName.toLowerCase().includes(q) ||
+        (p.receiverPhone && p.receiverPhone.toLowerCase().includes(q)) ||
+        (p.deliveryAddress && p.deliveryAddress.toLowerCase().includes(q));
+      const matchSender =
+        p.senderName.toLowerCase().includes(q) ||
+        (p.senderPhone && p.senderPhone.toLowerCase().includes(q)) ||
+        (p.pickupAddress && p.pickupAddress.toLowerCase().includes(q));
+      const matchRoute = p.fromCity.toLowerCase().includes(q) || p.toCity.toLowerCase().includes(q);
+      const matchType =
+        p.parcelType.toLowerCase().includes(q) ||
+        (p.notes && p.notes.toLowerCase().includes(q));
+      return matchId || matchReceiver || matchSender || matchRoute || matchType;
     }
     return true;
   });
