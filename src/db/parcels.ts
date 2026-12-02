@@ -39,7 +39,7 @@ const DEFAULT_STATUS_NOTES: Record<string, string> = {
   in_transit: 'Departed Jalna on NH-752I corridor on 4:00-5:00 AM morning schedule.',
   arrived_partur: 'Arrived at Partur distribution checkpoint (6:15 AM).',
   out_for_delivery: 'Out for direct hand-to-hand doorstep delivery in 6:30-8:30 AM window.',
-  delivered: 'Successfully delivered hand-to-hand to recipient. Payment collected.',
+  delivered: 'Successfully delivered hand-to-hand to recipient.',
 };
 
 function mapHistoryRow(row: DbParcelHistory): ParcelStatusHistory {
@@ -264,7 +264,7 @@ export async function getParcelByTrackingId(
   }
 }
 
-function computeAuthoritativeFare(parcelType: string, weightCategory: string, clientFare?: number): number {
+export function computeAuthoritativeFare(parcelType: string, weightCategory: string, clientFare?: number): number {
   let fee = 70;
   if (parcelType.includes('Documents')) fee = 70;
   else if (parcelType.includes('Medicines')) fee = 75;
@@ -453,7 +453,7 @@ export async function updateParcelStatusInDb(
       }
 
       const isFinished = newStatus === 'shipped' || newStatus === 'delivered';
-      const nextPaymentStatus = isFinished ? 'collected' : existing.paymentStatus;
+      const nextPaymentStatus = existing.paymentStatus;
       const location =
         newStatus === 'shipped' ||
         newStatus === 'delivered' ||

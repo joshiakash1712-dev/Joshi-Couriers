@@ -313,13 +313,15 @@ export async function apiCreateFinancialTransaction(
 
 export async function apiUpdateFinancialTransaction(
   id: number,
-  updates: Partial<NewFinancialTransactionInput>
+  updates: Partial<NewFinancialTransactionInput>,
+  correctedBy?: string,
+  correctionReason?: string
 ): Promise<FinancialTransaction> {
   const headers = await getAuthHeaders(true);
   const res = await fetch(`/api/financial/transactions/${id}`, {
     method: 'PATCH',
     headers,
-    body: JSON.stringify(updates),
+    body: JSON.stringify({ ...updates, correctedBy, correctionReason }),
   });
   const data = await parseApiResponse<{ transaction: FinancialTransaction }>(res);
   return data.transaction;

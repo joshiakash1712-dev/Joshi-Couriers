@@ -17,7 +17,6 @@ import {
 import { ROUTE_LOCATIONS } from '../data/locations';
 import {
   auth,
-  db,
   googleProvider,
   signInWithPopup,
   signOut,
@@ -26,22 +25,27 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   sendPasswordResetEmail,
-  testConnection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  collection,
-  query,
-  where,
-  orderBy,
-  onSnapshot,
-  updateDoc,
-  writeBatch,
-  OperationType,
-  handleFirestoreError,
   FirebaseUser,
 } from '../lib/firebase';
+import {
+  apiSyncMe,
+  apiUpdateMe,
+  apiListParcels,
+  apiTrackParcel,
+  apiCreateParcel,
+  apiUpdateParcelStatus,
+  apiUpdateParcelPayment,
+  apiDeleteParcel,
+  apiAdminListUsers,
+  apiAdminUpdateUserRole,
+  apiGetPendingApprovalParcels,
+  apiGetDailyPickupList,
+  apiApproveParcel,
+  apiRejectParcel,
+  apiMarkParcelCollected,
+  apiMarkParcelCollectionFailed,
+  apiScheduleParcelCollection,
+} from '../lib/api';
 
 export function getCanonicalPhase(status: string): TrackingPhase {
   if (status === 'shipped' || status === 'delivered') return 'shipped';
@@ -229,7 +233,6 @@ interface AuthParcelContextType {
   analytics: AnalyticsSummary;
   signInWithGoogle: () => Promise<UserProfile | null>;
   signInWithEmail: (email: string, pass: string) => Promise<UserProfile | null>;
-  signInAsDemoAdmin: () => Promise<UserProfile | null>;
   signUpWithEmail: (
     email: string,
     pass: string,
@@ -265,137 +268,9 @@ interface AuthParcelContextType {
 
 const AuthParcelContext = createContext<AuthParcelContextType | undefined>(undefined);
 
-const inFlightProfileSyncs = new Map<string, Promise<UserProfile>>();
-
-async function executeUserProfileUpsert(
-  fbUser: FirebaseUser,
-  overrides?: {
-    name?: string;
-    phone?: string;
-    businessName?: string;
-    businessAddress?: string;
-    accountType?: AccountType;
-    accountStatus?: AccountStatus;
-    businessCategory?: string;
-  }
-): Promise<UserProfile> {
-  const userRef = doc(db, 'users', fbUser.uid);
-  const fallbackName =
-    clampString(overrides?.name || fbUser.displayName || fbUser.email?.split('@')[0], 120) ||
-    'Merchant';
-
-  let snapExists = false;
-  let existingData: UserProfile | null = null;
-
-  try {
-    const snap = await getDoc(userRef);
-    if (snap.exists()) {
-      snapExists = true;
-      existingData = snap.data() as UserProfile;
-    }
-  } catch (err: any) {
-    if (err?.code === 'permission-denied') {
-      handleFirestoreError(err, OperationType.GET, `users/${fbUser.uid}`);
-    }
-    throw err;
-  }
-
-  if (!snapExists || !existingData) {
-    const minimalSafeProfile: UserProfile = stripUndefined<UserProfile>({
-      id: fbUser.uid,
-      name: fallbackName,
-      email: fbUser.email ? clampString(fbUser.email, 200) : undefined,
-      phone: clampString(overrides?.phone || fbUser.phoneNumber, 30),
-      businessName: clampString(overrides?.businessName, 200),
-      businessAddress: overrides?.businessAddress,
-      city: 'Jalna',
-      defaultAddress: '',
-      role: 'customer',
-      accountType: overrides?.accountType === 'business' ? 'business' : 'personal',
-      accountStatus: 'active',
-      businessCategory: overrides?.businessCategory,
-      avatarUrl: fbUser.photoURL ? clampString(fbUser.photoURL, 1000) : undefined,
-      createdAt: new Date().toISOString(),
-    });
-
-    try {
-      await setDoc(userRef, minimalSafeProfile);
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.CREATE, `users/${fbUser.uid}`);
-      }
-      throw err;
-    }
-    return resolveEffectiveUserProfile(fbUser, minimalSafeProfile);
-  }
-
-  const patch: Record<string, unknown> = {};
-  if (overrides?.name && clampString(overrides.name, 120)) {
-    patch.name = clampString(overrides.name, 120);
-  } else if ((!existingData.name || existingData.name === 'Merchant') && fallbackName !== 'Merchant') {
-    patch.name = fallbackName;
-  }
-  if (overrides?.phone !== undefined && clampString(overrides.phone, 30)) {
-    patch.phone = clampString(overrides.phone, 30);
-  }
-  if (overrides?.businessName !== undefined && clampString(overrides.businessName, 200)) {
-    patch.businessName = clampString(overrides.businessName, 200);
-  }
-  if (fbUser.email && !existingData.email) {
-    patch.email = clampString(fbUser.email, 200);
-  }
-  if (fbUser.photoURL && existingData.avatarUrl !== fbUser.photoURL) {
-    patch.avatarUrl = clampString(fbUser.photoURL, 1000);
-  }
-
-  if (Object.keys(patch).length > 0) {
-    try {
-      await updateDoc(userRef, patch);
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.UPDATE, `users/${fbUser.uid}`);
-      }
-      throw err;
-    }
-    return resolveEffectiveUserProfile(fbUser, {
-      ...existingData,
-      ...(patch as Partial<UserProfile>),
-    });
-  }
-
-  return resolveEffectiveUserProfile(fbUser, existingData);
-}
-
-async function upsertUserProfileInFirestore(
-  fbUser: FirebaseUser,
-  overrides?: {
-    name?: string;
-    phone?: string;
-    businessName?: string;
-    businessAddress?: string;
-    accountType?: AccountType;
-    accountStatus?: AccountStatus;
-    businessCategory?: string;
-  }
-): Promise<UserProfile> {
-  const existingInFlight = inFlightProfileSyncs.get(fbUser.uid);
-  if (existingInFlight && !overrides) {
-    return existingInFlight;
-  }
-
-  const task = (async () => {
-    if (existingInFlight) {
-      await existingInFlight.catch(() => undefined);
-    }
-    return executeUserProfileUpsert(fbUser, overrides);
-  })().finally(() => {
-    if (inFlightProfileSyncs.get(fbUser.uid) === task) {
-      inFlightProfileSyncs.delete(fbUser.uid);
-    }
-  });
-
-  inFlightProfileSyncs.set(fbUser.uid, task);
-  return task;
+async function syncUserProfile(fbUser: FirebaseUser): Promise<UserProfile> {
+  // Use the Express API (PostgreSQL) as the canonical source of truth
+  return apiSyncMe();
 }
 
 export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -436,12 +311,11 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return;
       }
 
-      void testConnection();
       try {
-        const profile = await upsertUserProfileInFirestore(fbUser);
+        const profile = await syncUserProfile(fbUser);
         setCurrentUser(profile);
       } catch (err) {
-        console.error('Could not load user profile from Firestore:', err);
+        console.error('Could not load user profile:', err);
         const isVerifiedOwner = isVerifiedAdminFirebaseUser(fbUser);
         setCurrentUser({
           id: fbUser.uid,
@@ -464,150 +338,31 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return () => unsubscribe();
   }, []);
 
-  const fetchParcelsOnce = useCallback(async (profile: UserProfile, fbUser: FirebaseUser): Promise<ParcelItem[]> => {
-    const parcelsCol = collection(db, 'parcels');
-    const isStaff = profile.role === 'admin' || profile.role === 'team';
-
-    if (isStaff) {
-      const snap = await getDocs(query(parcelsCol, orderBy('createdAt', 'desc')));
-      return snap.docs.map((d) => d.data() as ParcelItem);
-    }
-
-    const queries = [query(parcelsCol, where('userId', '==', fbUser.uid))];
-    if (fbUser.emailVerified && fbUser.email) {
-      queries.push(query(parcelsCol, where('senderEmail', '==', fbUser.email)));
-      queries.push(query(parcelsCol, where('receiverEmail', '==', fbUser.email)));
-    }
-
-    const merged = new Map<string, ParcelItem>();
-    const results = await Promise.allSettled(queries.map((q) => getDocs(q)));
-    for (const res of results) {
-      if (res.status === 'fulfilled') {
-        res.value.docs.forEach((d) => {
-          const item = d.data() as ParcelItem;
-          merged.set(item.id, item);
-        });
-      }
-    }
-
-    return Array.from(merged.values()).sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+  const fetchParcelsOnce = useCallback(async (): Promise<ParcelItem[]> => {
+    return apiListParcels();
   }, []);
 
   const refreshParcels = useCallback(async () => {
     if (!auth.currentUser || !currentUser) return;
     try {
-      const loaded = await fetchParcelsOnce(currentUser, auth.currentUser);
+      const loaded = await fetchParcelsOnce();
       setParcels(loaded);
       setParcelsLoaded(true);
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        try {
-          handleFirestoreError(err, OperationType.LIST, 'parcels');
-        } catch {
-          // Structured error logged
-        }
-      }
+    } catch (err) {
+      console.error('Failed to refresh parcels:', err);
       setParcelsLoaded(true);
     }
-  }, [currentUser, fetchParcelsOnce]);
+  }, [currentUser]);
 
-  // Real-time Firestore subscriptions for parcels (owner + verified sender/receiver + staff)
+  // Load parcels on mount when user is authenticated
   useEffect(() => {
-    const fbUser = auth.currentUser;
-    if (!currentUser || !fbUser) {
+    if (currentUser && auth.currentUser) {
+      refreshParcels();
+    } else {
       setParcels([]);
       setParcelsLoaded(false);
-      return;
     }
-
-    let isActive = true;
-    setParcelsLoaded(false);
-
-    const parcelsCol = collection(db, 'parcels');
-    const isStaff = currentUser.role === 'admin' || currentUser.role === 'team';
-
-    if (isStaff) {
-      const q = query(parcelsCol, orderBy('createdAt', 'desc'));
-      const unsub = onSnapshot(
-        q,
-        (snapshot) => {
-          if (!isActive) return;
-          setParcels(snapshot.docs.map((d) => d.data() as ParcelItem));
-          setParcelsLoaded(true);
-        },
-        (err: any) => {
-          if (err?.code === 'permission-denied') {
-            try {
-              handleFirestoreError(err, OperationType.LIST, 'parcels');
-            } catch {
-              // Structured error logged
-            }
-          }
-          if (isActive) setParcelsLoaded(true);
-        }
-      );
-
-      return () => {
-        isActive = false;
-        unsub();
-      };
-    }
-
-    const bucketMap = new Map<string, Map<string, ParcelItem>>();
-    const recompute = () => {
-      if (!isActive) return;
-      const combined = new Map<string, ParcelItem>();
-      bucketMap.forEach((m) => {
-        m.forEach((item, id) => combined.set(id, item));
-      });
-      const sorted = Array.from(combined.values()).sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-      setParcels(sorted);
-      setParcelsLoaded(true);
-    };
-
-    const unsubscribers: Array<() => void> = [];
-    const attachBucket = (key: string, q: ReturnType<typeof query>) => {
-      const unsub = onSnapshot(
-        q,
-        (snapshot) => {
-          const map = new Map<string, ParcelItem>();
-          snapshot.docs.forEach((d) => {
-            const item = d.data() as ParcelItem;
-            map.set(item.id, item);
-          });
-          bucketMap.set(key, map);
-          recompute();
-        },
-        (err: any) => {
-          if (err?.code === 'permission-denied') {
-            try {
-              handleFirestoreError(err, OperationType.LIST, 'parcels');
-            } catch {
-              // Structured error logged
-            }
-          }
-          if (isActive) setParcelsLoaded(true);
-        }
-      );
-      unsubscribers.push(unsub);
-    };
-
-    attachBucket('owner', query(parcelsCol, where('userId', '==', fbUser.uid)));
-
-    if (fbUser.emailVerified && fbUser.email) {
-      attachBucket('sender', query(parcelsCol, where('senderEmail', '==', fbUser.email)));
-      attachBucket('receiver', query(parcelsCol, where('receiverEmail', '==', fbUser.email)));
-    }
-
-    return () => {
-      isActive = false;
-      unsubscribers.forEach((u) => u());
-    };
-  }, [currentUser?.id, currentUser?.role]);
+  }, [currentUser, auth.currentUser, refreshParcels]);
 
   const signInWithGoogle = async (): Promise<UserProfile | null> => {
     if (googleSignInPromiseRef.current) {
@@ -618,7 +373,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       suppressAuthSyncRef.current = true;
       try {
         const result = await signInWithPopup(auth, googleProvider);
-        const profile = await upsertUserProfileInFirestore(result.user);
+        const profile = await syncUserProfile(result.user);
         setCurrentUser(profile);
         setAuthLoading(false);
         return profile;
@@ -636,36 +391,10 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     suppressAuthSyncRef.current = true;
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), pass);
-      const profile = await upsertUserProfileInFirestore(cred.user);
+      const profile = await syncUserProfile(cred.user);
       setCurrentUser(profile);
       setAuthLoading(false);
       return profile;
-    } finally {
-      suppressAuthSyncRef.current = false;
-    }
-  };
-
-  // Demo admin sign-in bypass for local demo check-ups (no Firebase required)
-  const signInAsDemoAdmin = async (): Promise<UserProfile | null> => {
-    suppressAuthSyncRef.current = true;
-    try {
-      const demoProfile: UserProfile = {
-        id: 'demo-admin-uid',
-        name: 'Akash Joshi',
-        email: 'joshiakash1209@gmail.com',
-        phone: '+91 94040 40606',
-        businessName: 'Joshi Couriers',
-        city: 'Jalna',
-        defaultAddress: 'Station Road, Old Jalna',
-        role: 'admin',
-        accountType: 'business',
-        accountStatus: 'active',
-        avatarUrl: undefined,
-        createdAt: new Date().toISOString(),
-      };
-      setCurrentUser(demoProfile);
-      setAuthLoading(false);
-      return demoProfile;
     } finally {
       suppressAuthSyncRef.current = false;
     }
@@ -688,15 +417,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const cleanName = clampString(name, 120) || 'Merchant';
       await updateProfile(cred.user, { displayName: cleanName });
 
-      const profile = await upsertUserProfileInFirestore(cred.user, {
-        name: cleanName,
-        phone,
-        businessName,
-        businessAddress,
-        accountType,
-        accountStatus,
-        businessCategory,
-      });
+      const profile = await syncUserProfile(cred.user);
 
       setCurrentUser(profile);
       setAuthLoading(false);
@@ -739,11 +460,9 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (Object.keys(sanitized).length === 0) return;
 
     try {
-      await updateDoc(doc(db, 'users', currentUser.id), sanitized);
+      await apiUpdateMe(sanitized as Partial<UserProfile>);
     } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.UPDATE, `users/${currentUser.id}`);
-      }
+      console.error('Could not update profile:', err);
       throw err;
     }
 
@@ -799,38 +518,12 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       ? 'Parcel order created and approved by logistics team. Scheduled for corridor dispatch.'
       : `Parcel order request registered online by ${clampString(senderName, 80)}. Awaiting admin confirmation.`;
 
-    let trackingId = '';
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const candidate = generateTrackingCode();
-      try {
-        const existingSnap = await getDoc(doc(db, 'parcel_tracking', candidate));
-        if (!existingSnap.exists()) {
-          trackingId = candidate;
-          break;
-        }
-      } catch {
-        trackingId = candidate;
-        break;
-      }
-    }
-    if (!trackingId) {
-      trackingId = `JC-${Date.now().toString().slice(-6)}`;
-    }
-
-    const newParcel: ParcelItem = stripUndefined<ParcelItem>({
-      id: trackingId,
-      userId: fbUser.uid,
+    const createdParcel = await apiCreateParcel({
+      fromLocationId: data.fromLocationId,
+      toLocationId: data.toLocationId,
       senderName,
       senderPhone,
-      senderEmail: fbUser.email ? clampString(fbUser.email, 200) : undefined,
-      senderBusiness: currentUser.businessName
-        ? clampString(currentUser.businessName, 200)
-        : undefined,
       pickupAddress,
-      fromLocationId: fromLoc.id,
-      fromCity: fromLoc.name,
-      toLocationId: toLoc.id,
-      toCity: toLoc.name,
       receiverName,
       receiverPhone,
       deliveryAddress,
@@ -838,58 +531,11 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       weightCategory,
       notes: notes || undefined,
       fare: safeFare,
-      paymentMode: 'cash_on_delivery',
-      paymentStatus: 'pending',
-      status: initialStatus,
-      createdAt: nowIso,
-      scheduledDeliveryDate,
-      deliverySlot,
-      history: [
-        {
-          status: initialStatus,
-          timestamp: nowIso,
-          location: fromLoc.name,
-          note: initialNote,
-        },
-      ],
     });
 
-    const trackingSummary = buildTrackingSummary(newParcel);
+    setParcels((prev) => [createdParcel, ...prev.filter((p) => p.id !== createdParcel.id)]);
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'parcels', trackingId), newParcel);
-    batch.set(doc(db, 'parcel_tracking', trackingId), trackingSummary);
-
-    try {
-      await batch.commit();
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.WRITE, `parcels/${trackingId}`);
-      }
-      throw new Error('Could not save your parcel booking right now. Please try again.');
-    }
-
-    setParcels((prev) => [newParcel, ...prev.filter((p) => p.id !== newParcel.id)]);
-
-    // Auto-populate default phone & address for returning convenience if empty
-    const profilePatch: Record<string, string> = {};
-    if (!currentUser.phone && senderPhone) {
-      profilePatch.phone = senderPhone;
-    }
-    if (!currentUser.defaultAddress && pickupAddress) {
-      profilePatch.defaultAddress = pickupAddress;
-    }
-    if (Object.keys(profilePatch).length > 0) {
-      void updateDoc(doc(db, 'users', currentUser.id), profilePatch)
-        .then(() => {
-          setCurrentUser((prev) => (prev ? { ...prev, ...profilePatch } : prev));
-        })
-        .catch(() => {
-          // Non-fatal convenience profile save
-        });
-    }
-
-    return newParcel;
+    return createdParcel;
   };
 
   const updateParcelStatus = async (
@@ -901,94 +547,16 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       throw new Error('Staff authentication required to update parcel status.');
     }
 
-    const cleanId = normalizeTrackingId(parcelId);
-    const parcelRef = doc(db, 'parcels', cleanId);
-    const trackingRef = doc(db, 'parcel_tracking', cleanId);
-
-    const existingLocal = parcelsRef.current.find((p) => p.id.toUpperCase() === cleanId);
-    let targetParcel = existingLocal || null;
-    if (!targetParcel) {
-      const snap = await getDoc(parcelRef);
-      if (snap.exists()) {
-        targetParcel = snap.data() as ParcelItem;
-      }
-    }
-    if (!targetParcel) {
-      throw new Error('Parcel record not found.');
-    }
-
-    const isFinished = newStatus === 'shipped' || newStatus === 'delivered';
-    const nextPaymentStatus: 'pending' | 'collected' = isFinished
-      ? 'collected'
-      : targetParcel.paymentStatus;
-    const location =
-      newStatus === 'shipped' || newStatus === 'delivered' || newStatus === 'arrived_partur'
-        ? targetParcel.toCity
-        : targetParcel.fromCity;
-    const resolvedNote =
-      clampString(note, 500) ||
-      DEFAULT_STATUS_NOTES[newStatus] ||
-      `Status updated to ${newStatus.replace(/_/g, ' ')}.`;
-
-    const nextHistory: ParcelStatusHistory[] = [
-      ...(targetParcel.history || []),
-      {
-        status: newStatus,
-        timestamp: new Date().toISOString(),
-        location,
-        note: resolvedNote,
-      },
-    ].slice(-100);
-
-    const updatedParcel: ParcelItem = {
-      ...targetParcel,
-      status: newStatus,
-      paymentStatus: nextPaymentStatus,
-      history: nextHistory,
-    };
-
-    const batch = writeBatch(db);
-    batch.update(parcelRef, {
-      status: updatedParcel.status,
-      paymentStatus: updatedParcel.paymentStatus,
-      history: updatedParcel.history,
-    });
-    batch.set(trackingRef, buildTrackingSummary(updatedParcel));
-
-    try {
-      await batch.commit();
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.UPDATE, `parcels/${cleanId}`);
-      }
-      throw new Error('Could not update parcel status. Please try again.');
-    }
+    const updatedParcel = await apiUpdateParcelStatus(parcelId, newStatus, note);
 
     setParcels((prev) => prev.map((p) => (p.id === updatedParcel.id ? updatedParcel : p)));
   };
 
   const approveParcelOrder = async (parcelId: string) => {
-    await updateParcelStatus(
-      parcelId,
-      'ordered',
-      'Admin approved parcel order request. Corridor dispatch confirmed.'
-    );
-  };
-
-  const markParcelPicked = async (parcelId: string) => {
-    await updateParcelStatus(
-      parcelId,
-      'picked',
-      'Transporter has received the parcel in Mahindra Maxximo MH21 V 6370.'
-    );
-  };
-
-  const markParcelShipped = async (parcelId: string) => {
-    await updateParcelStatus(
-      parcelId,
-      'shipped',
-      'Parcel delivered safely to receiver. Handover complete.'
-    );
+    await apiApproveParcel(parcelId, {
+      collectionDate: undefined,
+      fare: undefined,
+    });
   };
 
   const updateParcelPayment = async (
@@ -999,40 +567,17 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       throw new Error('Staff authentication required to update payment status.');
     }
 
-    const cleanId = normalizeTrackingId(parcelId);
-    const parcelRef = doc(db, 'parcels', cleanId);
-    const trackingRef = doc(db, 'parcel_tracking', cleanId);
-
-    let targetParcel = parcelsRef.current.find((p) => p.id.toUpperCase() === cleanId) || null;
-    if (!targetParcel) {
-      const snap = await getDoc(parcelRef);
-      if (snap.exists()) {
-        targetParcel = snap.data() as ParcelItem;
-      }
-    }
-    if (!targetParcel) {
-      throw new Error('Parcel record not found.');
-    }
-
-    const updatedParcel: ParcelItem = {
-      ...targetParcel,
-      paymentStatus,
-    };
-
-    const batch = writeBatch(db);
-    batch.update(parcelRef, { paymentStatus });
-    batch.set(trackingRef, buildTrackingSummary(updatedParcel));
-
-    try {
-      await batch.commit();
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.UPDATE, `parcels/${cleanId}`);
-      }
-      throw new Error('Could not update payment status. Please try again.');
-    }
+    const updatedParcel = await apiUpdateParcelPayment(parcelId, paymentStatus);
 
     setParcels((prev) => prev.map((p) => (p.id === updatedParcel.id ? updatedParcel : p)));
+  };
+
+  const markParcelPicked = async (parcelId: string) => {
+    await apiUpdateParcelStatus(parcelId, 'picked', 'Transporter has received the parcel in Mahindra Maxximo MH21 V 6370.');
+  };
+
+  const markParcelShipped = async (parcelId: string) => {
+    await apiUpdateParcelStatus(parcelId, 'shipped', 'Parcel delivered safely to receiver. Handover complete.');
   };
 
   const deleteParcel = async (parcelId: string) => {
@@ -1040,21 +585,9 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       throw new Error('Only a verified administrator can delete parcel records.');
     }
 
-    const cleanId = normalizeTrackingId(parcelId);
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'parcels', cleanId));
-    batch.delete(doc(db, 'parcel_tracking', cleanId));
+    await apiDeleteParcel(parcelId);
 
-    try {
-      await batch.commit();
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.DELETE, `parcels/${cleanId}`);
-      }
-      throw new Error('Could not delete parcel record.');
-    }
-
-    setParcels((prev) => prev.filter((p) => p.id.toUpperCase() !== cleanId));
+    setParcels((prev) => prev.filter((p) => p.id.toUpperCase() !== parcelId.toUpperCase()));
   };
 
   const bulkApproveOrders = async (parcelIds: string[]) => {
@@ -1073,15 +606,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!auth.currentUser || currentUser?.role !== 'admin') {
       throw new Error('Only verified administrators can view registered accounts.');
     }
-    try {
-      const snap = await getDocs(query(collection(db, 'users'), orderBy('createdAt', 'desc')));
-      return snap.docs.map((d) => d.data() as UserProfile);
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        handleFirestoreError(err, OperationType.LIST, 'users');
-      }
-      throw new Error('Could not load registered accounts right now.');
-    }
+    return apiAdminListUsers();
   }, [currentUser?.role]);
 
   const updateUserRole = useCallback(
@@ -1092,21 +617,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (targetUid === currentUser.id) {
         throw new Error('Users cannot modify their own role or permissions.');
       }
-
-      const userRef = doc(db, 'users', targetUid);
-      try {
-        await updateDoc(userRef, { role: nextRole });
-        const snap = await getDoc(userRef);
-        if (!snap.exists()) {
-          throw new Error('Target account was not found.');
-        }
-        return snap.data() as UserProfile;
-      } catch (err: any) {
-        if (err?.code === 'permission-denied') {
-          handleFirestoreError(err, OperationType.UPDATE, `users/${targetUid}`);
-        }
-        throw new Error(err?.message || 'Could not update account role.');
-      }
+      return apiAdminUpdateUserRole(targetUid, nextRole);
     },
     [currentUser?.id, currentUser?.role]
   );
@@ -1119,39 +630,7 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   }, []);
 
   const fetchParcelByTrackingId = useCallback(async (parcelId: string): Promise<ParcelItem | null> => {
-    const cleanId = normalizeTrackingId(parcelId);
-    if (!cleanId || !/^[A-Z0-9_-]{3,40}$/.test(cleanId)) return null;
-
-    const local = parcelsRef.current.find((p) => p.id.toUpperCase() === cleanId);
-    if (local) return local;
-
-    if (auth.currentUser) {
-      try {
-        const snap = await getDoc(doc(db, 'parcels', cleanId));
-        if (snap.exists()) {
-          return snap.data() as ParcelItem;
-        }
-      } catch {
-        // Non-owner authenticated viewer falls through cleanly to non-PII public lookup
-      }
-    }
-
-    try {
-      const summarySnap = await getDoc(doc(db, 'parcel_tracking', cleanId));
-      if (summarySnap.exists()) {
-        return mapTrackingSummaryToParcelItem(summarySnap.data());
-      }
-    } catch (err: any) {
-      if (err?.code === 'permission-denied') {
-        try {
-          handleFirestoreError(err, OperationType.GET, `parcel_tracking/${cleanId}`);
-        } catch {
-          // Structured error logged
-        }
-      }
-    }
-
-    return null;
+    return apiTrackParcel(parcelId);
   }, []);
 
   const subscribeToParcel = useCallback(
@@ -1162,55 +641,22 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return () => {};
       }
 
+      // Check local cache first
       const local = parcelsRef.current.find((p) => p.id.toUpperCase() === cleanId);
       if (local) {
         onUpdate(local);
       }
 
+      // Fetch from API once
       let active = true;
-      let activeUnsub: (() => void) | null = null;
-
-      const attachPublicSummaryListener = () => {
-        if (!active) return;
-        activeUnsub = onSnapshot(
-          doc(db, 'parcel_tracking', cleanId),
-          (snap) => {
-            if (!active) return;
-            if (snap.exists()) {
-              onUpdate(mapTrackingSummaryToParcelItem(snap.data()));
-            }
-          },
-          () => {
-            // Keep existing view if listener closes cleanly
-          }
-        );
-      };
-
-      if (auth.currentUser) {
-        activeUnsub = onSnapshot(
-          doc(db, 'parcels', cleanId),
-          (snap) => {
-            if (!active) return;
-            if (snap.exists()) {
-              onUpdate(snap.data() as ParcelItem);
-            } else {
-              if (activeUnsub) activeUnsub();
-              attachPublicSummaryListener();
-            }
-          },
-          () => {
-            // Non-owner falls back automatically to non-PII public tracking projection
-            if (activeUnsub) activeUnsub();
-            attachPublicSummaryListener();
-          }
-        );
-      } else {
-        attachPublicSummaryListener();
-      }
+      fetchParcelByTrackingId(cleanId).then((parcel) => {
+        if (active && parcel) {
+          onUpdate(parcel);
+        }
+      });
 
       return () => {
         active = false;
-        if (activeUnsub) activeUnsub();
       };
     },
     []
@@ -1434,7 +880,6 @@ export const AuthParcelProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         analytics,
         signInWithGoogle,
         signInWithEmail,
-        signInAsDemoAdmin,
         signUpWithEmail,
         sendPasswordReset,
         logout,

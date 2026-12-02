@@ -236,6 +236,7 @@ export interface FinancialTransaction {
   amountReceived: number;
   outstanding: number;
   paymentStatus: 'unpaid' | 'partially_paid' | 'paid';
+  deliveryStatus: 'pending' | 'collected' | 'in_transit' | 'delivered';
   paymentMethod?: 'cash' | 'upi';
   paymentTimestamp?: string;
   collectedBy?: string;
@@ -253,6 +254,7 @@ export interface NewFinancialTransactionInput {
   charge: number;
   amountReceived?: number;
   paymentStatus?: 'unpaid' | 'partially_paid' | 'paid';
+  deliveryStatus?: 'pending' | 'collected' | 'in_transit' | 'delivered';
   paymentMethod?: 'cash' | 'upi';
   paymentTimestamp?: string | Date;
   collectedBy?: string;

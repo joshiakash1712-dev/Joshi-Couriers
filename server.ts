@@ -330,29 +330,6 @@ async function startServer() {
     }
   );
 
-  app.patch(
-    '/api/admin/users/:uid/role',
-    requireAuth,
-    requireAdmin,
-    async (req: AuthRequest, res: Response) => {
-      try {
-        const targetUid = String(req.params.uid || '');
-        const body = (req.body || {}) as Record<string, unknown>;
-        const nextRole = body.role as UserRole;
-
-        if (req.dbUser?.uid === targetUid && nextRole !== 'admin') {
-          res.status(400).json({ error: 'You cannot remove your own admin access.' });
-          return;
-        }
-
-        const updated = await updateUserRoleByAdmin(targetUid, nextRole);
-        res.json({ user: updated });
-      } catch (error: any) {
-        res.status(400).json({ error: error?.message || 'Failed to update user role.' });
-      }
-    }
-  );
-
   /* ======================== Business Categories ======================== */
   app.get('/api/business/categories', requireAuth, async (_req, res) => {
     try {
@@ -568,6 +545,10 @@ async function startServer() {
             body.paymentStatus === 'paid' || body.paymentStatus === 'partially_paid' || body.paymentStatus === 'unpaid'
               ? body.paymentStatus
               : 'unpaid',
+          deliveryStatus:
+            body.deliveryStatus === 'pending' || body.deliveryStatus === 'collected' || body.deliveryStatus === 'in_transit' || body.deliveryStatus === 'delivered'
+              ? body.deliveryStatus
+              : 'pending',
           paymentMethod: body.paymentMethod === 'cash' || body.paymentMethod === 'upi' ? body.paymentMethod : undefined,
           paymentTimestamp: typeof body.paymentTimestamp === 'string' ? new Date(body.paymentTimestamp) : undefined,
           collectedBy: typeof body.collectedBy === 'string' ? body.collectedBy : undefined,
@@ -600,6 +581,10 @@ async function startServer() {
             body.paymentStatus === 'paid' || body.paymentStatus === 'partially_paid' || body.paymentStatus === 'unpaid'
               ? body.paymentStatus
               : undefined,
+          deliveryStatus:
+            body.deliveryStatus === 'pending' || body.deliveryStatus === 'collected' || body.deliveryStatus === 'in_transit' || body.deliveryStatus === 'delivered'
+              ? body.deliveryStatus
+              : undefined,
           paymentMethod:
             body.paymentMethod === 'cash' || body.paymentMethod === 'upi'
               ? body.paymentMethod
@@ -607,7 +592,7 @@ async function startServer() {
           paymentTimestamp: typeof body.paymentTimestamp === 'string' ? new Date(body.paymentTimestamp) : undefined,
           collectedBy: typeof body.collectedBy === 'string' ? body.collectedBy : undefined,
           transactionRef: typeof body.transactionRef === 'string' ? body.transactionRef : undefined,
-        });
+        }, typeof body.correctedBy === 'string' ? body.correctedBy : undefined, typeof body.correctionReason === 'string' ? body.correctionReason : undefined);
         res.json({ transaction });
       } catch (error: any) {
         res.status(400).json({ error: error?.message || 'Failed to update transaction.' });

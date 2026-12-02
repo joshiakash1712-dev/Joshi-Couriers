@@ -4,6 +4,7 @@ import {
 import { db } from './index.ts';
 import {
   financialTransactions,
+  financialTransactionCorrections,
   type DbFinancialTransaction,
 } from './schema.ts';
 import type { NewFinancialTransactionInput } from '../types.ts';
@@ -47,6 +48,19 @@ export async function createFinancialTransaction(
       : amountReceived >= charge
         ? 'paid'
         : 'partially_paid';
+  const deliveryStatus = input.deliveryStatus || 'pending';
+
+  // Duplicate payment prevention: reject if a financial record already exists for this tracking ID
+  const existingTx = await db
+    .select()
+    .from(financialTransactions)
+    .where(eq(financialTransactions.trackingId, cleanTrackingId.toUpperCase()))
+    .limit(1);
+  if (existingTx.length > 0) {
+    throw new Error(
+      `A financial record already exists for tracking ID ${cleanTrackingId.toUpperCase()}. Use the correction endpoint to adjust.`
+    );
+  }
 
   try {
     const result = await db
@@ -61,6 +75,7 @@ export async function createFinancialTransaction(
         amountReceived,
         outstanding,
         paymentStatus,
+        deliveryStatus,
         paymentMethod: input.paymentMethod || null,
         paymentTimestamp: input.paymentTimestamp ? new Date(input.paymentTimestamp) : null,
         collectedBy: clampText(input.collectedBy, 120) || null,
@@ -76,33 +91,129 @@ export async function createFinancialTransaction(
 
 export async function updateFinancialTransaction(
   id: number,
-  updates: Partial<NewFinancialTransactionInput>
+  updates: Partial<NewFinancialTransactionInput>,
+  correctedBy?: string,
+  correctionReason?: string
 ): Promise<DbFinancialTransaction> {
+  // Fetch existing record for audit trail
+  const existingRows = await db
+    .select()
+    .from(financialTransactions)
+    .where(eq(financialTransactions.id, id))
+    .limit(1);
+
+  if (!existingRows[0]) {
+    throw new Error('Financial transaction not found.');
+  }
+
+  const existing = existingRows[0];
   const patch: Partial<typeof financialTransactions.$inferInsert> = {
     updatedAt: new Date(),
   };
-  if (updates.senderName !== undefined) patch.senderName = clampText(updates.senderName, 120);
-  if (updates.senderBusiness !== undefined) patch.senderBusiness = clampText(updates.senderBusiness, 200) || null;
-  if (updates.receiverName !== undefined) patch.receiverName = clampText(updates.receiverName, 120);
-  if (updates.receiverPhone !== undefined) patch.receiverPhone = clampText(updates.receiverPhone, 30);
-  if (updates.charge !== undefined) patch.charge = Math.max(0, Math.round(Number(updates.charge) || 0));
-  if (updates.amountReceived !== undefined) patch.amountReceived = Math.max(0, Math.round(Number(updates.amountReceived) || 0));
-  if (updates.paymentStatus !== undefined) patch.paymentStatus = updates.paymentStatus;
-  if (updates.paymentMethod !== undefined) patch.paymentMethod = updates.paymentMethod;
-  if (updates.paymentTimestamp !== undefined) patch.paymentTimestamp = updates.paymentTimestamp ? new Date(updates.paymentTimestamp) : null;
-  if (updates.collectedBy !== undefined) patch.collectedBy = clampText(updates.collectedBy, 120) || null;
-  if (updates.transactionRef !== undefined) patch.transactionRef = clampText(updates.transactionRef, 200) || null;
+  const corrections: Array<{
+    transactionId: number;
+    trackingId: string;
+    fieldName: string;
+    oldValue: string | null;
+    newValue: string | null;
+    correctedBy: string | null;
+    correctionReason: string | null;
+  }> = [];
+
+  const recordCorrection = (
+    fieldName: string,
+    oldValue: any,
+    newValue: any
+  ) => {
+    if (oldValue !== newValue) {
+      corrections.push({
+        transactionId: id,
+        trackingId: existing.trackingId,
+        fieldName,
+        oldValue: oldValue != null ? String(oldValue) : null,
+        newValue: newValue != null ? String(newValue) : null,
+        correctedBy: correctedBy || null,
+        correctionReason: correctionReason || null,
+      });
+    }
+  };
+
+  if (updates.senderName !== undefined) {
+    recordCorrection('senderName', existing.senderName, updates.senderName);
+    patch.senderName = clampText(updates.senderName, 120);
+  }
+  if (updates.senderBusiness !== undefined) {
+    recordCorrection('senderBusiness', existing.senderBusiness, updates.senderBusiness);
+    patch.senderBusiness = clampText(updates.senderBusiness, 200) || null;
+  }
+  if (updates.receiverName !== undefined) {
+    recordCorrection('receiverName', existing.receiverName, updates.receiverName);
+    patch.receiverName = clampText(updates.receiverName, 120);
+  }
+  if (updates.receiverPhone !== undefined) {
+    recordCorrection('receiverPhone', existing.receiverPhone, updates.receiverPhone);
+    patch.receiverPhone = clampText(updates.receiverPhone, 30);
+  }
+  if (updates.charge !== undefined) {
+    const newCharge = Math.max(0, Math.round(Number(updates.charge) || 0));
+    recordCorrection('charge', existing.charge, newCharge);
+    patch.charge = newCharge;
+  }
+  if (updates.amountReceived !== undefined) {
+    const newAmount = Math.max(0, Math.round(Number(updates.amountReceived) || 0));
+    recordCorrection('amountReceived', existing.amountReceived, newAmount);
+    patch.amountReceived = newAmount;
+  }
+  if (updates.paymentStatus !== undefined) {
+    recordCorrection('paymentStatus', existing.paymentStatus, updates.paymentStatus);
+    patch.paymentStatus = updates.paymentStatus;
+  }
+  if (updates.deliveryStatus !== undefined) {
+    recordCorrection('deliveryStatus', existing.deliveryStatus, updates.deliveryStatus);
+    patch.deliveryStatus = updates.deliveryStatus;
+  }
+  if (updates.paymentMethod !== undefined) {
+    recordCorrection('paymentMethod', existing.paymentMethod, updates.paymentMethod);
+    patch.paymentMethod = updates.paymentMethod;
+  }
+  if (updates.paymentTimestamp !== undefined) {
+    recordCorrection('paymentTimestamp', existing.paymentTimestamp, updates.paymentTimestamp);
+    patch.paymentTimestamp = updates.paymentTimestamp ? new Date(updates.paymentTimestamp) : null;
+  }
+  if (updates.collectedBy !== undefined) {
+    recordCorrection('collectedBy', existing.collectedBy, updates.collectedBy);
+    patch.collectedBy = clampText(updates.collectedBy, 120) || null;
+  }
+  if (updates.transactionRef !== undefined) {
+    recordCorrection('transactionRef', existing.transactionRef, updates.transactionRef);
+    patch.transactionRef = clampText(updates.transactionRef, 200) || null;
+  }
+
+  // Recalculate outstanding
+  if (patch.charge !== undefined || patch.amountReceived !== undefined) {
+    const finalCharge = patch.charge !== undefined ? patch.charge : existing.charge;
+    const finalAmount = patch.amountReceived !== undefined ? patch.amountReceived : existing.amountReceived;
+    patch.outstanding = Math.max(0, finalCharge - finalAmount);
+    recordCorrection('outstanding', existing.outstanding, patch.outstanding);
+  }
 
   try {
-    const result = await db
-      .update(financialTransactions)
-      .set(patch)
-      .where(eq(financialTransactions.id, id))
-      .returning();
-    if (!result[0]) {
-      throw new Error('Financial transaction not found.');
-    }
-    return result[0];
+    return await db.transaction(async (tx) => {
+      // Insert correction records
+      if (corrections.length > 0) {
+        await tx.insert(financialTransactionCorrections).values(corrections);
+      }
+
+      const result = await tx
+        .update(financialTransactions)
+        .set(patch)
+        .where(eq(financialTransactions.id, id))
+        .returning();
+      if (!result[0]) {
+        throw new Error('Financial transaction not found.');
+      }
+      return result[0];
+    });
   } catch (error: any) {
     if (error?.message === 'Financial transaction not found.') throw error;
     console.error('Database error in updateFinancialTransaction:', error);
@@ -133,7 +244,7 @@ export async function getDailyCollectionReport(date: string) {
       totalExpected += row.charge;
       totalCollected += row.amountReceived;
       totalUnpaid += row.outstanding;
-      if (row.paymentStatus === 'paid' || row.paymentStatus === 'partially_paid') {
+      if (row.deliveryStatus === 'delivered') {
         parcelsDelivered += 1;
       }
       if (row.paymentMethod === 'cash') cashCollections += row.amountReceived;
@@ -275,9 +386,10 @@ export async function getReceiverReport(receiverPhone: string) {
         senderBusiness: row.senderBusiness || undefined,
         charge: row.charge,
         paymentStatus: row.paymentStatus,
+        deliveryStatus: row.deliveryStatus,
         amountReceived: row.amountReceived,
         outstanding: row.outstanding,
-        status: 'delivered',
+        status: row.deliveryStatus,
         createdAt: row.createdAt.toISOString(),
       };
     });

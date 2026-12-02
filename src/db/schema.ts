@@ -52,7 +52,7 @@ export const savedReceivers = pgTable('saved_receivers', {
 
 export const financialTransactions = pgTable('financial_transactions', {
   id: serial('id').primaryKey(),
-  trackingId: text('tracking_id').notNull(),
+  trackingId: text('tracking_id').notNull().unique(),
   senderName: text('sender_name').notNull(),
   senderBusiness: text('sender_business'),
   receiverName: text('receiver_name').notNull(),
@@ -61,12 +61,27 @@ export const financialTransactions = pgTable('financial_transactions', {
   amountReceived: integer('amount_received').notNull().default(0),
   outstanding: integer('outstanding').notNull(),
   paymentStatus: text('payment_status').notNull().default('unpaid'),
+  deliveryStatus: text('delivery_status').notNull().default('pending'),
   paymentMethod: text('payment_method'),
   paymentTimestamp: timestamp('payment_timestamp', { withTimezone: true }),
   collectedBy: text('collected_by'),
   transactionRef: text('transaction_ref'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const financialTransactionCorrections = pgTable('financial_transaction_corrections', {
+  id: serial('id').primaryKey(),
+  transactionId: integer('transaction_id')
+    .references(() => financialTransactions.id, { onDelete: 'cascade' })
+    .notNull(),
+  trackingId: text('tracking_id').notNull(),
+  fieldName: text('field_name').notNull(),
+  oldValue: text('old_value'),
+  newValue: text('new_value'),
+  correctedBy: text('corrected_by').notNull(),
+  correctionReason: text('correction_reason'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const expenses = pgTable('expenses', {
@@ -157,10 +172,18 @@ export const savedReceiversRelations = relations(savedReceivers, ({ one }) => ({
   }),
 }));
 
-export const financialTransactionsRelations = relations(financialTransactions, ({ one }) => ({
+export const financialTransactionsRelations = relations(financialTransactions, ({ one, many }) => ({
   business: one(users, {
     fields: [financialTransactions.senderName],
     references: [users.name],
+  }),
+  corrections: many(financialTransactionCorrections),
+}));
+
+export const financialTransactionCorrectionsRelations = relations(financialTransactionCorrections, ({ one }) => ({
+  transaction: one(financialTransactions, {
+    fields: [financialTransactionCorrections.transactionId],
+    references: [financialTransactions.id],
   }),
 }));
 
@@ -175,5 +198,7 @@ export type DbSavedReceiver = typeof savedReceivers.$inferSelect;
 export type NewSavedReceiver = typeof savedReceivers.$inferInsert;
 export type DbFinancialTransaction = typeof financialTransactions.$inferSelect;
 export type NewFinancialTransaction = typeof financialTransactions.$inferInsert;
+export type DbFinancialTransactionCorrection = typeof financialTransactionCorrections.$inferSelect;
+export type NewFinancialTransactionCorrection = typeof financialTransactionCorrections.$inferInsert;
 export type DbExpense = typeof expenses.$inferSelect;
 export type NewExpense = typeof expenses.$inferInsert;

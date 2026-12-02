@@ -53,7 +53,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     authorizedWorkspaces,
     signInWithGoogle, 
     signInWithEmail, 
-    signInAsDemoAdmin,
     signUpWithEmail, 
     sendPasswordReset,
     logout 
@@ -340,18 +339,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } else {
         const demoEmail = emailInput.trim().toLowerCase();
         const demoPass = passwordInput.trim();
-
-        // Demo admin bypass for local check-ups (no Firebase required)
-        if (demoEmail === 'joshiakash1209@gmail.com' && demoPass === 'Trillionaire@1209') {
-          const user = await signInAsDemoAdmin();
-          setFeedback({
-            type: 'success',
-            title: 'Signed In as Demo Admin',
-            message: 'Welcome back, Akash Joshi. Redirecting to fleet operations...'
-          });
-          scheduleRoleRedirect(user?.role);
-          return;
-        }
 
         const user = await signInWithEmail(emailInput, passwordInput);
         setFeedback({
@@ -1118,20 +1105,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   )}
                 </button>
               </div>
-
-              {/* Demo Admin Login (Pre-filled admin credentials for corridor operations demo) */}
-              <button
-                id="auth-demo-admin-btn"
-                type="button"
-                onClick={() => {
-                  setEmailInput('joshiakash1209@gmail.com');
-                  setPasswordInput('Trillionaire@1209');
-                }}
-                disabled={loading}
-                className="w-full h-10 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-950/70 hover:text-amber-950 dark:hover:text-amber-100 active:bg-amber-200 dark:active:bg-amber-800/80 active:text-amber-950 font-semibold text-xs transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-              >
-                Demo Admin Login (joshiakash1209@gmail.com)
-              </button>
 
               {/* Divider: or continue with (Strictly zero em-dashes) */}
               <div className="flex items-center gap-3 my-4">

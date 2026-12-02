@@ -1,52 +1,39 @@
-# OpenCode Run State — Joshi Couriers
+# OpenCode Run State — Joshi Couriers Phase 15
 
 ## Current Phase
-Phase One, Three, Four, Five, Seven — Core Implementation COMPLETE
+Phase 15 — Critical Post-Deployment Integration and Security Repair (IN PROGRESS)
 
 ## Environment
 - Repo: C:\Users\joshi\github-repos\Joshi-Couriers
-- Branch: main (up to date with origin/main)
+- Branch: main (committed 0b2f264, pushed to origin/main)
 - Remote: https://github.com/joshiakash1712-dev/Joshi-Couriers.git
+- Production: https://joshicouriers.dpdns.org (VERCEL DEPLOYED - NEEDS REDEPLOY AFTER FIXES)
 - Node: v24.22.0, npm: 11.19.1
-- Dev server: running on http://localhost:3000 (PID 7328)
 
-## Architecture
-- Hybrid: Firebase Auth (auth) + PostgreSQL + Express + Drizzle (data)
-- Frontend: React 19 + Vite + Tailwind v4
-- Backend: Express server, firebase-admin verifies ID tokens, Drizzle ORM on pg
+## P0 Fixes Completed
+- ✅ P0.1: Single database — AuthParcelContext.tsx uses Express API (PostgreSQL) instead of direct Firestore
+- ✅ P0.2: Removed demo authentication (signInAsDemoAdmin, demo button, demo bypass in sign-in)
+- ✅ P0.3: Business account sync — PATCH /api/auth/me restricted (no accountType/role changes by customers)
+- ✅ P0.4: Parcel lifecycle — removed auto payment collection on delivery
+- ✅ P0.5: Financial integrity — unique trackingId, duplicate prevention, immutable corrections, deliveryStatus field
+- ✅ P0.6: API authorization — removed duplicate /api/admin/users/:uid/role route, restricted profile updates
+- ✅ P0.7: Testing — 32 unit tests pass (fare computation, tracking ID, financial logic)
+- ✅ Type checker: PASS
+- ✅ Production build: PASS
 
-## Completed Work
-- Synced main to origin HEAD (9cc118f)
-- Demo admin login bypass (signInAsDemoAdmin)
-- Schema: users (accountType, accountStatus, businessCategory, businessAddress, collectionDate, collectionStatus, collectedBy, collectedAt); new tables: businessCategories, savedReceivers, financialTransactions, expenses
-- types.ts: AccountType, AccountStatus, BusinessCategory, SavedReceiver, FinancialTransaction, Expense, DailyCollectionReport, MonthlyReport, VendorReport, ReceiverReport
-- db/users.ts: getOrCreateUser + updateUserProfileInDb handle new fields
-- db/business-categories.ts: CRUD for business categories
-- db/saved-receivers.ts: CRUD + search for saved receivers
-- db/financial-transactions.ts: CRUD + reports (daily, monthly, vendor, receiver)
-- db/pickup.ts: pending approval, daily pickup list, approve, reject, collect, schedule, fail, search
-- server.ts: API routes for categories, receivers, financial, reports, pickup management
-- src/lib/api.ts: frontend client for all new APIs
-- AuthParcelContext.tsx: signUpWithEmail accepts account fields
-- AuthModal.tsx: Personal/Business registration, demo admin login button
-- AdminDashboardModal.tsx: Daily Pickup tab, Pickup Approval tab, Financial Ledger tab, Saved Receivers tab, Business Categories tab
-- Baseline: type check PASS, build PASS
-
-## Baseline Tests — COMPLETE
-- Type checker (tsc --noEmit): PASS
-- Production build (vite build): PASS
-- Unit tests: none exist
-
-## Remaining Work (P0 Priority)
-1. Testing — add test coverage for core workflows
-2. GitHub push — commit and push all changes to origin/main
-3. Vercel deployment — deploy and verify production
-4. Domain verification — https://joshicouriers.dpdns.org
+## Remaining P0 Work
+- ⬜ P0.8: End-to-end workflow verification
+- ⬜ P0.9: Rebuild, retest, commit, push, redeploy to Vercel, verify production
 
 ## Git Status
-- Modified: src/components/AuthModal.tsx, src/context/AuthParcelContext.tsx, src/db/schema.ts, src/db/users.ts, src/db/business-categories.ts, src/db/saved-receivers.ts, src/db/financial-transactions.ts, src/db/pickup.ts, server.ts, src/lib/api.ts, src/types.ts, src/components/AdminDashboardModal.tsx
-- New: src/db/business-categories.ts, src/db/saved-receivers.ts, src/db/financial-transactions.ts, src/db/pickup.ts
-- Untracked: package-lock.json, docs/OPENCODE_RUN_STATE.md
+- Modified files (not yet committed):
+  - src/db/parcels.ts (exported computeAuthoritativeFare)
+  - vitest.config.ts (new)
+  - tests/unit/fare.test.ts (new)
+  - tests/unit/tracking.test.ts (new)
+  - tests/unit/financial.test.ts (new)
+  - package-lock.json (new dependencies)
+- Previously committed: 0b2f264 (all P0 fixes from earlier session)
 
 ## Next Action
-Run production build verification, then commit and push to GitHub
+Commit remaining changes, push to GitHub, redeploy to Vercel, verify production
