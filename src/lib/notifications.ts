@@ -13,9 +13,15 @@ export function getNotificationPermission(): BrowserNotificationPermission {
   return Notification.permission;
 }
 
-export function isAlertTargetStatus(status: ParcelStatus): 'out_for_delivery' | 'delivered' | null {
-  if (status === 'out_for_delivery') {
-    return 'out_for_delivery';
+export function isAlertTargetStatus(status: ParcelStatus): 'picked' | 'delivered' | null {
+  if (
+    status === 'picked' ||
+    status === 'picked_up' ||
+    status === 'in_transit' ||
+    status === 'arrived_partur' ||
+    status === 'out_for_delivery'
+  ) {
+    return 'picked';
   }
   if (status === 'delivered' || status === 'shipped') {
     return 'delivered';
@@ -25,17 +31,17 @@ export function isAlertTargetStatus(status: ParcelStatus): 'out_for_delivery' | 
 
 export function buildParcelNotificationCopy(
   parcel: ParcelItem,
-  target: 'out_for_delivery' | 'delivered'
+  target: 'picked' | 'delivered'
 ): { title: string; body: string } {
-  if (target === 'out_for_delivery') {
+  if (target === 'picked') {
     return {
-      title: `Parcel Out for Delivery: ${parcel.id}`,
-      body: `Your shipment to ${parcel.receiverName} (${parcel.toCity}) is out for delivery in vehicle MH21 V 6370.`,
+      title: `Parcel Picked Up: ${parcel.id}`,
+      body: `Your parcel for ${parcel.receiverName} (${parcel.toCity}) has been picked up by Joshi Couriers.`,
     };
   }
   return {
     title: `Parcel Delivered: ${parcel.id}`,
-    body: `Your shipment to ${parcel.receiverName} (${parcel.toCity}) has been delivered safely.`,
+    body: `Your parcel to ${parcel.receiverName} (${parcel.toCity}) has been delivered safely.`,
   };
 }
 

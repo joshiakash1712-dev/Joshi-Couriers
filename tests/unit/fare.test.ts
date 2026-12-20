@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeAuthoritativeFare } from '../../src/db/parcels';
+import { computeAuthoritativeFare } from '../../src/utils/parcelLogic';
 
 describe('computeAuthoritativeFare', () => {
   it('should compute fare for documents under 1 kg', () => {
@@ -27,18 +27,38 @@ describe('computeAuthoritativeFare', () => {
     expect(fare).toBe(130); // 100 + 60 = 160, clamped to 130
   });
 
-  it('should use client fare when within valid range', () => {
+  it('should ignore customer clientFare tampering on canonical rates', () => {
     const fare = computeAuthoritativeFare('Documents / Legal Papers', 'Under 1 kg (Light)', 100);
-    expect(fare).toBe(100);
-  });
-
-  it('should reject client fare below 70', () => {
-    const fare = computeAuthoritativeFare('Documents / Legal Papers', 'Under 1 kg (Light)', 60);
     expect(fare).toBe(70);
   });
 
-  it('should reject client fare above 50000', () => {
-    const fare = computeAuthoritativeFare('Documents / Legal Papers', 'Under 1 kg (Light)', 60000);
+  it('should allow explicit staff fare override within permitted bounds', () => {
+    const fare = computeAuthoritativeFare(
+      'Documents / Legal Papers',
+      'Under 1 kg (Light)',
+      180,
+      true
+    );
+    expect(fare).toBe(180);
+  });
+
+  it('should reject staff fare below 70', () => {
+    const fare = computeAuthoritativeFare(
+      'Documents / Legal Papers',
+      'Under 1 kg (Light)',
+      60,
+      true
+    );
+    expect(fare).toBe(70);
+  });
+
+  it('should reject staff fare above 50000', () => {
+    const fare = computeAuthoritativeFare(
+      'Documents / Legal Papers',
+      'Under 1 kg (Light)',
+      60000,
+      true
+    );
     expect(fare).toBe(70);
   });
 });

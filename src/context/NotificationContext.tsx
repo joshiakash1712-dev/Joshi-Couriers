@@ -68,7 +68,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [currentUser?.id]);
 
-  // Monitor real-time parcel status changes for 'Out for Delivery' and 'Delivered'
+  // Monitor real-time parcel status changes for 'Picked' and 'Delivered'
   useEffect(() => {
     if (!currentUser || !parcelsLoaded) {
       return;
@@ -146,10 +146,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (result === 'granted') {
         persistEnabled(true);
         sendBrowserNotification('Joshi Couriers Alerts Enabled', {
-          body: 'You will be alerted here when your parcel is Out for Delivery or Delivered.',
+          body: 'You will be alerted here when your parcel is Picked or Delivered.',
           tag: 'jc-alerts-enabled',
         });
-        toast.success('Browser alerts enabled for Out for Delivery and Delivered updates.', {
+        toast.success('Browser alerts enabled for Picked and Delivered updates.', {
           title: 'Delivery Alerts Active',
           duration: 4000,
         });
@@ -198,7 +198,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     persistEnabled(nextEnabled);
     if (nextEnabled) {
       sendBrowserNotification('Joshi Couriers Alerts Resumed', {
-        body: 'You will receive alerts when parcels change to Out for Delivery or Delivered.',
+        body: 'You will receive alerts when parcels change to Picked or Delivered.',
         tag: 'jc-alerts-resumed',
       });
       toast.success('Browser delivery notifications turned on.', {

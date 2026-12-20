@@ -11,7 +11,9 @@ import {
   ArrowRightLeft,
   Navigation,
   Lock,
-  Loader2
+  Loader2,
+  ArrowRight,
+  ChevronDown,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PickupFormData } from '../types';
@@ -21,6 +23,11 @@ import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
 import { mapGoogleAuthError } from '../lib/authErrors';
+import {
+  CORRIDOR_FACTS,
+  PARCEL_RULES_SUMMARY,
+  computeStandardCorridorFare,
+} from '../data/schedule';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -46,8 +53,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useModalScrollForwarding(backdropRef, isOpen);
   const [createdParcelId, setCreatedParcelId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
   const googleSignInLockRef = useRef(false);
+  const submitLockRef = useRef(false);
 
   const [formData, setFormData] = useState<PickupFormData>({
     fromLocationId: initialFromId,
@@ -88,13 +97,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const [submitted, setSubmitted] = useState(false);
 
-  // Reset confirmation view whenever modal closes so next booking starts fresh
+  // Sync route presets and reset confirmation view whenever modal opens/closes
   useEffect(() => {
-    if (!isOpen) {
+    if (isOpen) {
+      setFormError(null);
+      setFormData(prev => ({
+        ...prev,
+        fromLocationId: initialFromId,
+        toLocationId: initialToId,
+      }));
+    } else {
       setSubmitted(false);
       setCreatedParcelId(null);
+      setFormError(null);
+      submitLockRef.current = false;
     }
-  }, [isOpen]);
+  }, [isOpen, initialFromId, initialToId]);
 
   const fromLocation = ROUTE_LOCATIONS.find(l => l.id === formData.fromLocationId) || ROUTE_LOCATIONS[0];
   const toLocation = ROUTE_LOCATIONS.find(l => l.id === formData.toLocationId) || ROUTE_LOCATIONS[ROUTE_LOCATIONS.length - 1];
@@ -112,27 +130,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const getEstimatedFee = () => {
-    let fee = 70;
-    if (formData.parcelType.includes('Documents')) fee = 70;
-    else if (formData.parcelType.includes('Medicines')) fee = 75;
-    else if (formData.parcelType.includes('Clothing')) fee = 80;
-    else if (formData.parcelType.includes('Auto') || formData.parcelType.includes('Machinery')) fee = 100;
-    else if (formData.parcelType.includes('Food') || formData.parcelType.includes('Sweets')) fee = 75;
-    else fee = 70;
-
-    if (formData.weightCategory.includes('1 to 3')) fee += 15;
-    else if (formData.weightCategory.includes('3 to 5')) fee += 30;
-    else if (formData.weightCategory.includes('5 to 15') || formData.weightCategory.includes('5 to 10')) fee += 45;
-    else if (formData.weightCategory.includes('10+') || formData.weightCategory.includes('15 to 25')) fee += 60;
-
-    return Math.min(Math.max(fee, 70), 130);
+    return computeStandardCorridorFare(formData.parcelType, formData.weightCategory);
   };
 
   const generateWhatsAppUrl = (trackingId?: string | null) => {
-    const text = `*New Parcel Pickup Request - Joshi Couriers*` + (trackingId ? ` [%23${trackingId}]` : '') + `%0A%0A` +
+    const text =
+      `*New Parcel Pickup Request - ${CORRIDOR_FACTS.businessName}*` +
+      (trackingId ? ` [%23${trackingId}]` : '') +
+      `%0A%0A` +
       `Pickup Point: ${fromLocation.name} (${fromLocation.marathiName}) [PIN: ${fromLocation.pincode}]%0A` +
       `Delivery Destination: ${toLocation.name} (${toLocation.marathiName}) [PIN: ${toLocation.pincode}]%0A` +
-      `Route: NH-752I Jalna-Partur corridor (~${calculateDistance()} km)%0A%0A` +
+      `Route: ${CORRIDOR_FACTS.highway} Jalna-Partur corridor (~${calculateDistance()} km)%0A%0A` +
       `Sender Name: ${formData.senderName || 'Customer'}%0A` +
       `Sender Phone: ${formData.senderPhone || 'Not provided'}%0A` +
       `Pickup Address in ${fromLocation.name}: ${formData.pickupAddress || 'To be shared on call'}%0A%0A` +
@@ -141,10 +149,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       (formData.deliveryAddress ? `Drop Address in ${toLocation.name}: ${formData.deliveryAddress}%0A` : '') +
       `Contents: ${formData.parcelType}%0A` +
       `Weight Bracket: ${formData.weightCategory}%0A` +
-      `Est. Delivery Fee: ₹${getEstimatedFee()} (Pay on Safe Delivery)%0A` +
+      `Est. Courier Fee: ₹${getEstimatedFee()} (Pay Courier Charges on Delivery)%0A` +
       (formData.notes ? `Special Instructions: ${formData.notes}%0A` : '') +
-      `%0APlease confirm pickup time slot and driver dispatch.`;
-    return `https://wa.me/919404040606?text=${text}`;
+      `%0APlease confirm pickup before ${CORRIDOR_FACTS.bookingCutoff}.`;
+    return `${CORRIDOR_FACTS.whatsappBaseUrl}?text=${text}`;
   };
 
   const handleQuickGoogleSignIn = async () => {
@@ -170,8 +178,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
+    setFormError(null);
+
     if (!currentUser) {
-      toast.error('Please sign in first so your parcel booking is saved securely in your account.', {
+      const msg = 'Please sign in first so your parcel booking is saved securely in your account.';
+      setFormError(msg);
+      toast.error(msg, {
         title: 'Sign In Required',
       });
       if (onOpenAuth) onOpenAuth();
@@ -179,20 +192,35 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
 
     if (formData.fromLocationId === formData.toLocationId) {
-      toast.error('Pickup point and delivery destination must be different locations.', {
+      const msg = 'Pickup point and delivery destination must be different locations.';
+      setFormError(msg);
+      toast.error(msg, {
         title: 'Invalid Route Selection',
       });
       return;
     }
 
     const phoneDigits = (formData.senderPhone || '').replace(/\D/g, '');
-    if (phoneDigits.length < 7) {
-      toast.error('Please enter a valid 10-digit phone or WhatsApp number.', {
+    if (phoneDigits.length < 10) {
+      const msg = 'Please enter a valid 10-digit sender phone or WhatsApp number.';
+      setFormError(msg);
+      toast.error(msg, {
         title: 'Valid Phone Required',
       });
       return;
     }
 
+    const receiverDigits = (formData.receiverPhone || '').replace(/\D/g, '');
+    if (formData.receiverPhone && formData.receiverPhone.trim() && receiverDigits.length < 10) {
+      const msg = 'Please enter a valid 10-digit receiver contact number, or leave it blank.';
+      setFormError(msg);
+      toast.error(msg, {
+        title: 'Invalid Receiver Phone',
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const fee = getEstimatedFee();
@@ -224,19 +252,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setSubmitted(true);
     } catch (err: any) {
       if (err?.message === 'AUTH_REQUIRED') {
-        toast.error('Please sign in to save your parcel booking.', {
+        const msg = 'Please sign in to save your parcel booking.';
+        setFormError(msg);
+        toast.error(msg, {
           title: 'Authentication Required',
         });
         if (onOpenAuth) onOpenAuth();
       } else {
-        toast.error(
-          err?.message || 'Could not save your parcel booking. Please check your connection and try again.',
-          {
-            title: 'Booking Save Failed',
-          }
-        );
+        const msg = err?.message || 'Could not save your parcel booking. Please check your connection and try again.';
+        setFormError(msg);
+        toast.error(msg, {
+          title: 'Booking Save Failed',
+        });
       }
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -280,11 +310,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider mb-1">
                 <Package className="w-4 h-4" />
-                <span>Doorstep Courier Booking</span>
+                <span>Next-Morning Corridor Booking</span>
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-white">Book Parcel Pickup</h3>
+              <h3 className="text-xl sm:text-2xl font-black text-white">Book a Pickup</h3>
               <p className="text-xs sm:text-sm text-blue-100 mt-1">
-                Pickup today in Jalna ➔ Next morning delivery (6:30-8:30 AM) in Partur • Cash / UPI on Delivery
+                Confirm {CORRIDOR_FACTS.bookingCutoff.toLowerCase()} in Jalna for morning delivery ({CORRIDOR_FACTS.deliveryWindow}) • Courier Fee via Cash / UPI on Delivery
               </p>
             </div>
 
@@ -328,11 +358,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl text-xs text-slate-700 dark:text-slate-300 text-left space-y-2 border border-slate-200 dark:border-slate-700 shadow-2xs">
-                    <p><strong>Route:</strong> {fromLocation.name} ➔ {toLocation.name}</p>
-                    <p><strong>Delivery Slot:</strong> Tomorrow Morning 6:30-8:30 AM</p>
+                    <p><strong>Route:</strong> {fromLocation.name} to {toLocation.name} (~{calculateDistance()} km)</p>
+                    <p><strong>Delivery Window:</strong> Next Morning {CORRIDOR_FACTS.deliveryWindow} ({CORRIDOR_FACTS.estimatedCompletion})</p>
                     <p><strong>Sender:</strong> {formData.senderName || 'Customer'} ({formData.senderPhone})</p>
-                    <p><strong>Receiver:</strong> {formData.receiverName || 'Shop owner'} ({formData.receiverPhone || 'N/A'})</p>
-                    <p><strong>Delivery Fee:</strong> ₹{getEstimatedFee()} (Cash / UPI on safe delivery)</p>
+                    <p><strong>Receiver:</strong> {formData.receiverName || 'Recipient'} ({formData.receiverPhone || 'N/A'})</p>
+                    <p><strong>Courier Delivery Fee:</strong> ₹{getEstimatedFee()} (Cash / UPI on delivery)</p>
                   </div>
 
                   <div className="flex flex-col gap-2.5 pt-2">
@@ -472,33 +502,37 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {[
-                          { from: 'jalna', to: 'partur', label: 'Jalna ↔ Partur' },
-                          { from: 'jalna', to: 'watur-phata', label: 'Jalna ↔ Watur Phata' },
-                          { from: 'jalna', to: 'watur', label: 'Jalna ↔ Watur' },
-                          { from: 'jalna', to: 'viregaon', label: 'Jalna ↔ Viregaon' },
-                          { from: 'jalna', to: 'ramnagar', label: 'Jalna ↔ Ramnagar' },
-                          { from: 'watur-phata', to: 'partur', label: 'Watur Phata ↔ Partur' },
+                          { from: 'jalna', to: 'partur', fromLabel: 'Jalna', toLabel: 'Partur' },
+                          { from: 'jalna', to: 'watur-phata', fromLabel: 'Jalna', toLabel: 'Watur Phata' },
+                          { from: 'jalna', to: 'watur', fromLabel: 'Jalna', toLabel: 'Watur' },
+                          { from: 'jalna', to: 'viregaon', fromLabel: 'Jalna', toLabel: 'Viregaon' },
+                          { from: 'jalna', to: 'ramnagar', fromLabel: 'Jalna', toLabel: 'Ramnagar' },
+                          { from: 'watur-phata', to: 'partur', fromLabel: 'Watur Phata', toLabel: 'Partur' },
                         ].map((pair) => (
                           <button
-                            key={pair.label}
+                            key={`${pair.from}-${pair.to}`}
                             type="button"
                             onClick={() => setFormData(prev => ({ ...prev, fromLocationId: pair.from, toLocationId: pair.to }))}
-                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
+                            className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1 ${
                               formData.fromLocationId === pair.from && formData.toLocationId === pair.to
                                 ? 'bg-[#0038BD] text-white border-[#0038BD] hover:bg-[#002d99] hover:text-white active:bg-[#002070] active:text-white'
                                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
                             }`}
                           >
-                            {pair.label}
+                            <span>{pair.fromLabel}</span>
+                            <ArrowRightLeft className="w-3 h-3 opacity-80 shrink-0" />
+                            <span>{pair.toLabel}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div className="pt-2 flex items-center justify-between text-[11px] font-medium text-slate-700 dark:text-slate-300 border-t border-slate-200/60 dark:border-slate-700">
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400" />
-                        <span><strong>Route:</strong> {fromLocation.name} ➔ {toLocation.name}</span>
+                      <span className="flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400 shrink-0" />
+                        <span><strong>Route:</strong> {fromLocation.name}</span>
+                        <ArrowRight className="w-3 h-3 text-[#EF8E01] shrink-0" />
+                        <span>{toLocation.name}</span>
                       </span>
                       <span className="text-slate-600 dark:text-slate-300">
                         Approx. {calculateDistance()} km via NH-752I
@@ -560,7 +594,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <details className="group border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                       <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200 p-3 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white flex items-center justify-between select-none transition-colors">
                         <span>+ Add Receiver Details in {toLocation.name} (Optional)</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-300 group-open:rotate-180 transition-transform">▼</span>
+                        <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-300 group-open:rotate-180 transition-transform shrink-0" />
                       </summary>
                       <div className="p-3.5 space-y-3 bg-white dark:bg-slate-800/40">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -636,16 +670,34 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
                       <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                      <span className="font-bold">Estimated Delivery Fee:</span>
+                      <span className="font-bold">Estimated Courier Fee (Up to 25 kg):</span>
                     </div>
-                    <span className="text-base font-black text-emerald-700 dark:text-emerald-300">₹{getEstimatedFee()}</span>
+                    <span className="text-base font-black text-emerald-700 dark:text-emerald-300 tabular-nums">₹{getEstimatedFee()}</span>
                   </div>
 
-                  {/* Trust Note */}
-                  <div className="p-3 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-100 dark:border-blue-900/50 flex items-center gap-2 text-xs text-[#0038BD] dark:text-blue-300">
-                    <ShieldCheck className="w-4 h-4 shrink-0 text-[#0038BD] dark:text-blue-400" />
-                    <span>Zero Advance Payment. Pay only upon delivery via Cash or UPI.</span>
+                  {/* Pre-Submit Summary & Packaging Clarity */}
+                  <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-100 dark:border-blue-900/50 space-y-2 text-xs text-[#0038BD] dark:text-blue-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-slate-100 border-b border-blue-200/60 dark:border-blue-800/50 pb-2">
+                      <span>Summary: {fromLocation.name} to {toLocation.name}</span>
+                      <span>Morning Slot {CORRIDOR_FACTS.deliveryWindow} • ₹{getEstimatedFee()}</span>
+                    </div>
+                    <div className="flex items-center gap-2 font-semibold">
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-[#0038BD] dark:text-blue-400" />
+                      <span>No advance booking fee. Courier charges settled on delivery (Cash / UPI).</span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 pl-6">
+                      Max {CORRIDOR_FACTS.maxWeightKg} kg {CORRIDOR_FACTS.weightLimitUnit}. {PARCEL_RULES_SUMMARY.packagingRequirement}
+                    </p>
                   </div>
+
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs font-semibold text-red-800 dark:text-red-200"
+                    >
+                      {formError}
+                    </div>
+                  )}
 
                   {/* Action Buttons */}
                   <div className="pt-2 flex flex-col sm:flex-row gap-3">
@@ -663,7 +715,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       ) : (
                         <>
                           <Package className="w-4 h-4 text-slate-950" />
-                          <span>{currentUser ? 'Confirm Pickup Booking' : 'Sign In & Confirm Booking'}</span>
+                          <span>{currentUser ? 'Book a Pickup' : 'Sign In & Book a Pickup'}</span>
                         </>
                       )}
                     </button>
@@ -671,11 +723,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                   <div className="text-center pt-1">
                     <a
-                      href="tel:+919404040606"
+                      href={CORRIDOR_FACTS.phoneHref}
                       className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5" />
-                      <span>Prefer to call directly? +91 94040 40606</span>
+                      <span>Prefer to call directly? {CORRIDOR_FACTS.phoneDisplay}</span>
                     </a>
                   </div>
                 </motion.form>

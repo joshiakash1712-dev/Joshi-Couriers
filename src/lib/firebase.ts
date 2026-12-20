@@ -27,6 +27,7 @@ import {
   query, 
   where, 
   orderBy, 
+  limit,
   onSnapshot, 
   updateDoc,
   deleteDoc,
@@ -118,6 +119,10 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
+if (typeof window !== 'undefined') {
+  void testConnection();
+}
+
 export { 
   signInWithPopup, 
   signInWithRedirect, 
@@ -135,6 +140,7 @@ export {
   query, 
   where, 
   orderBy, 
+  limit,
   onSnapshot, 
   updateDoc,
   deleteDoc,

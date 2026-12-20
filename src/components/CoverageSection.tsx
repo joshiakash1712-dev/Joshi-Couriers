@@ -1,368 +1,368 @@
 import React, { useState } from 'react';
-import { 
-  MapPin, 
-  Navigation, 
-  Pill, 
-  ShoppingBag, 
-  Wrench, 
-  Package, 
-  ArrowRight, 
-  ChevronRight
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Check,
 } from 'lucide-react';
-import { motion, useReducedMotion } from 'motion/react';
 import { ROUTE_LOCATIONS, RouteLocation } from '../data/locations';
+import { CORRIDOR_FACTS } from '../data/schedule';
 
 interface CoverageSectionProps {
   onOpenBooking: (fromId?: string, toId?: string) => void;
 }
 
 export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking }) => {
-  const shouldReduceMotion = useReducedMotion();
-  const [selectedLocation, setSelectedLocation] = useState<RouteLocation>(ROUTE_LOCATIONS[0]);
+  const [pickupId, setPickupId] = useState<string>('jalna');
+  const [destinationId, setDestinationId] = useState<string>('partur');
   const [filterTaluka, setFilterTaluka] = useState<'all' | 'Jalna' | 'Partur'>('all');
 
-  const filteredLocations = filterTaluka === 'all' 
-    ? ROUTE_LOCATIONS 
-    : ROUTE_LOCATIONS.filter(l => l.taluka === filterTaluka);
+  const pickupStop =
+    ROUTE_LOCATIONS.find((l) => l.id === pickupId) || ROUTE_LOCATIONS[0];
+  const destinationStop =
+    ROUTE_LOCATIONS.find((l) => l.id === destinationId) ||
+    ROUTE_LOCATIONS[ROUTE_LOCATIONS.length - 1];
 
-  const parcelCategories = [
-    { 
-      icon: <Pill className="w-5 h-5 text-emerald-600" />, 
-      label: 'Medicines & Medical Samples', 
-      desc: 'Urgent prescriptions, lab diagnostic kits, tablets & hospital items',
-      rate: 'From ₹50'
-    },
-    { 
-      icon: <ShoppingBag className="w-5 h-5 text-[#EF8E01]" />, 
-      label: 'Retail & Wholesale Bundles', 
-      desc: 'Garment bundles, readymade suits, shoes, packaged stock & merchandise',
-      rate: 'From ₹60'
-    },
-    { 
-      icon: <Wrench className="w-5 h-5 text-slate-700" />, 
-      label: 'Machinery & Auto Spares', 
-      desc: 'Automobile, tractor, motor pump, workshop tools & hardware components',
-      rate: 'From ₹70'
-    },
-    { 
-      icon: <Package className="w-5 h-5 text-[#0038BD]" />, 
-      label: 'Express Regional Parcels', 
-      desc: 'Commercial boxed goods, shop supplies & priority corridor transfers',
-      rate: 'From ₹50'
-    },
-  ];
+  const routeDistanceKm = Math.abs(destinationStop.distanceKm - pickupStop.distanceKm);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.05,
-      },
-    },
+  const filteredLocations =
+    filterTaluka === 'all'
+      ? ROUTE_LOCATIONS
+      : ROUTE_LOCATIONS.filter((l) => l.taluka === filterTaluka);
+
+  const handleStopSelection = (loc: RouteLocation) => {
+    if (loc.id === destinationId) {
+      setDestinationId(pickupId);
+      setPickupId(loc.id);
+      return;
+    }
+    setPickupId(loc.id);
+    if (loc.id === 'partur' && destinationId === 'partur') {
+      setDestinationId('jalna');
+    }
   };
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: shouldReduceMotion ? 0 : 16 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-        ease: [0.21, 0.47, 0.32, 0.98],
-      },
-    },
+  const handleSwapRoute = () => {
+    setPickupId(destinationId);
+    setDestinationId(pickupId);
   };
+
+  const startPercent =
+    (Math.min(pickupStop.distanceKm, destinationStop.distanceKm) /
+      CORRIDOR_FACTS.distanceKm) *
+    100;
+  const endPercent =
+    (Math.max(pickupStop.distanceKm, destinationStop.distanceKm) /
+      CORRIDOR_FACTS.distanceKm) *
+    100;
 
   return (
-    <section id="coverage" className="py-16 sm:py-20 bg-[#F8FAFC] blueprint-grid overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.45, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="text-center max-w-3xl mx-auto mb-12"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0038BD]/10 text-[#0038BD] text-xs font-bold uppercase tracking-wider mb-2">
-            <Navigation className="w-3.5 h-3.5" />
-            <span>NH-752I CORRIDOR</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-            Complete Route &amp; Village Delivery Network
-          </h2>
-          <div className="w-12 h-1 bg-[#EF8E01] rounded-full mx-auto mt-3" />
-          <p className="text-base sm:text-lg text-slate-600 mt-3">
-            Covering all cities, market towns, and village phatas across Jalna and Partur talukas with daily doorstep courier pickups and deliveries.
-          </p>
-        </motion.div>
+    <section
+      id="delivery-routes"
+      aria-labelledby="coverage-heading"
+      className="w-full scroll-mt-20 bg-white dark:bg-[#0B1221] border-b border-slate-200 dark:border-slate-800/80 transition-colors duration-200"
+    >
+      <span id="coverage" className="sr-only" aria-hidden="true" />
 
-        {/* Interactive Highway Ribbon Visual */}
-        <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md mb-12 relative overflow-hidden"
-        >
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0038BD]">
-                INTERACTIVE HIGHWAY CORRIDOR (50 KM)
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                Jalna ➔ Viregaon ➔ Watur Phata ➔ Partur
-              </h3>
-            </div>
-            <button
-              onClick={() => onOpenBooking('jalna', 'partur')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 hover:text-slate-950 active:text-slate-950 text-xs sm:text-sm font-bold rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer"
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24">
+        {/* Header + Segmented Taluka Filter */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-slate-200 dark:border-slate-800/80">
+          <div className="max-w-2xl">
+            <p className="text-sm font-medium text-[#0B3D91] dark:text-[#FBBF24]">
+              {CORRIDOR_FACTS.highway} · {CORRIDOR_FACTS.distanceKm} km corridor
+            </p>
+            <h2
+              id="coverage-heading"
+              className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B1324] dark:text-white tracking-[-0.02em] mt-2 text-balance"
             >
-              <span>Book Full Route Pickup</span>
-              <ArrowRight className="w-4 h-4 text-slate-950" />
-            </button>
+              {ROUTE_LOCATIONS.length} daily stops from Jalna to Partur
+            </h2>
+            <p className="text-base text-slate-600 dark:text-slate-300 mt-3 leading-relaxed max-w-[60ch]">
+              Full doorstep pickup and delivery inside Jalna and Partur city hubs, plus 7 main-road and phata checkpoints along {CORRIDOR_FACTS.highway}.
+            </p>
           </div>
 
-          {/* Sequential Waypoint Map Scroll */}
-          <div className="mt-6 overflow-x-auto pb-4 pt-2">
-            <div className="flex items-center min-w-[900px] justify-between relative px-4">
-              {/* Connecting Dashed Line */}
-              <div className="absolute top-[28px] left-10 right-10 h-1 bg-gradient-to-r from-[#0038BD] via-[#EF8E01] to-[#0038BD] rounded-full -z-0 opacity-80" />
+          <div
+            role="group"
+            aria-label="Filter corridor stops by Taluka"
+            className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start lg:self-end shrink-0"
+          >
+            {(['all', 'Jalna', 'Partur'] as const).map((taluka) => {
+              const active = filterTaluka === taluka;
+              return (
+                <button
+                  key={taluka}
+                  type="button"
+                  onClick={() => setFilterTaluka(taluka)}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-white dark:bg-[#17233D] text-[#0B1324] dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1324] dark:hover:text-white'
+                  }`}
+                >
+                  {taluka === 'all' ? `All ${ROUTE_LOCATIONS.length} Stops` : `${taluka} Taluka`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-              {ROUTE_LOCATIONS.map((loc) => {
-                const isSelected = selectedLocation.id === loc.id;
-                const isHub = loc.type === 'hub';
-                const isJunction = loc.type === 'junction';
+        {/* Desktop Proportional Highway Diagram */}
+        <div className="hidden lg:block py-10 border-b border-slate-200 dark:border-slate-800/80">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-4">
+            <span>Proportional {CORRIDOR_FACTS.highway} distance line (click any stop to set pickup)</span>
+            <span className="font-mono tabular-nums">
+              {CORRIDOR_FACTS.originCoordsLabel} to {CORRIDOR_FACTS.destinationCoordsLabel}
+            </span>
+          </div>
+
+          <div className="relative h-40 px-12 select-none">
+            <div className="absolute left-12 right-12 top-1/2 -translate-y-1/2 h-[3px] rounded-full bg-slate-200 dark:bg-slate-800">
+              <div
+                className="absolute top-0 bottom-0 rounded-full bg-[#0B3D91] dark:bg-[#FBBF24] transition-all duration-300"
+                style={{
+                  left: `${startPercent}%`,
+                  width: `${Math.max(endPercent - startPercent, 1.5)}%`,
+                }}
+              />
+
+              {ROUTE_LOCATIONS.map((loc, idx) => {
+                const leftPct = (loc.distanceKm / CORRIDOR_FACTS.distanceKm) * 100;
+                const isPickup = loc.id === pickupId;
+                const isDestination = loc.id === destinationId;
+                const inRange =
+                  loc.distanceKm >= Math.min(pickupStop.distanceKm, destinationStop.distanceKm) &&
+                  loc.distanceKm <= Math.max(pickupStop.distanceKm, destinationStop.distanceKm);
+                const isTopLabel = idx % 2 === 1;
+                const alignClass =
+                  idx === 0
+                    ? '-translate-x-2 text-left items-start'
+                    : idx === ROUTE_LOCATIONS.length - 1
+                    ? '-translate-x-[calc(100%-8px)] text-right items-end'
+                    : '-translate-x-1/2 text-center items-center';
 
                 return (
-                  <button
+                  <div
                     key={loc.id}
-                    onClick={() => setSelectedLocation(loc)}
-                    className="flex flex-col items-center group relative z-10 focus:outline-none cursor-pointer"
+                    style={{ left: `${leftPct}%` }}
+                    className="absolute top-1/2 -translate-y-1/2 z-10"
                   >
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 shadow-sm ${
-                        isSelected
-                          ? 'bg-[#EF8E01] text-slate-950 ring-4 ring-[#EF8E01]/30 scale-110'
-                          : isHub
-                          ? 'bg-[#0038BD] text-white group-hover:scale-105'
-                          : isJunction
-                          ? 'bg-slate-900 text-[#EF8E01] group-hover:scale-105'
-                          : 'bg-white text-slate-700 border-2 border-slate-300 group-hover:border-[#0038BD]'
+                    <button
+                      type="button"
+                      onClick={() => handleStopSelection(loc)}
+                      title={`${loc.name} (${loc.distanceKm} km from Jalna)`}
+                      aria-label={`Select ${loc.name}, ${loc.distanceKm} km from Jalna`}
+                      className={`relative -translate-x-1/2 block rounded-full transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] ${
+                        isPickup
+                          ? 'w-4 h-4 bg-[#0B3D91] dark:bg-blue-400 ring-4 ring-[#0B3D91]/20 dark:ring-blue-400/20'
+                          : isDestination
+                          ? 'w-4 h-4 bg-[#FBBF24] ring-4 ring-[#FBBF24]/25'
+                          : inRange
+                          ? 'w-3 h-3 bg-white dark:bg-[#0B1221] border-2 border-[#0B3D91] dark:border-[#FBBF24] hover:scale-125'
+                          : 'w-2.5 h-2.5 bg-slate-400 dark:bg-slate-600 hover:scale-125'
+                      }`}
+                    />
+
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-0 -translate-x-1/2 w-px ${
+                        isTopLabel ? 'bottom-full h-5' : 'top-full h-5'
+                      } ${
+                        isPickup
+                          ? 'bg-[#0B3D91] dark:bg-blue-400'
+                          : isDestination
+                          ? 'bg-[#FBBF24]'
+                          : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handleStopSelection(loc)}
+                      className={`absolute left-0 flex flex-col ${alignClass} ${
+                        isTopLabel ? 'bottom-7' : 'top-7'
+                      } whitespace-nowrap px-1.5 py-0.5 cursor-pointer transition-colors ${
+                        isPickup
+                          ? 'text-[#0B3D91] dark:text-blue-300'
+                          : isDestination
+                          ? 'text-[#9A5200] dark:text-[#FBBF24]'
+                          : 'text-slate-700 dark:text-slate-300 hover:text-[#0B1324] dark:hover:text-white'
                       }`}
                     >
-                      <MapPin className="w-5 h-5" />
-                    </div>
-                    
-                    <span className={`text-xs font-black mt-2 text-center whitespace-nowrap ${isSelected ? 'text-amber-800' : 'text-slate-900'}`}>
-                      {loc.name}
-                    </span>
-                    <span className="text-[10px] font-bold text-slate-500 font-hindi">
-                      {loc.marathiName}
-                    </span>
-                    <span className="text-[9px] text-slate-400 font-mono">
-                      {loc.distanceKm} km
-                    </span>
-                  </button>
+                      <span className="text-xs font-bold leading-tight">{loc.name}</span>
+                      <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-tight mt-0.5">
+                        {loc.distanceKm} km
+                      </span>
+                    </button>
+                  </div>
                 );
               })}
             </div>
           </div>
-
-          {/* Selected Location Quick Detail Bar */}
-          <div className="mt-6 p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0038BD] text-white flex items-center justify-center shrink-0">
-                <MapPin className="w-5 h-5 text-[#EF8E01]" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-sm text-slate-900">
-                    {selectedLocation.name} ({selectedLocation.marathiName})
-                  </span>
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-100 text-[#0038BD]">
-                    Taluka: {selectedLocation.taluka}
-                  </span>
-                  <span className="text-[10px] font-mono text-slate-500">
-                    PIN: {selectedLocation.pincode}
-                  </span>
-                </div>
-                <p className="text-slate-600 mt-0.5">
-                  Popular Pickup Points: {selectedLocation.popularLandmarks?.join(', ')}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onOpenBooking(selectedLocation.id, selectedLocation.id === 'jalna' ? 'partur' : 'jalna')}
-              className="px-4 py-2 bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold rounded-xl transition-all shadow-2xs active:scale-95 shrink-0 cursor-pointer"
-            >
-              Book from {selectedLocation.name} ➔
-            </button>
-          </div>
-        </motion.div>
-
-        {/* Taluka Filter Buttons */}
-        <div className="flex items-center justify-center gap-2 mb-8">
-          <span className="text-xs font-bold text-slate-600 mr-2">Filter by Taluka:</span>
-          {(['all', 'Jalna', 'Partur'] as const).map((taluka) => (
-            <button
-              key={taluka}
-              onClick={() => setFilterTaluka(taluka)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                filterTaluka === taluka
-                  ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white shadow-xs'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 hover:text-slate-950 active:bg-slate-200 active:text-slate-950'
-              }`}
-            >
-              {taluka === 'all' ? `All ${ROUTE_LOCATIONS.length} Locations` : `${taluka} Taluka`}
-            </button>
-          ))}
         </div>
 
-        {/* 15 Verified Locations Master Grid with Staggered Motion */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-40px' }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-14"
-        >
+        {/* Inline Route Selector */}
+        <div className="py-8 border-b border-slate-200 dark:border-slate-800/80">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div className="md:col-span-4">
+              <label
+                htmlFor="coverage-pickup-select"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
+              >
+                Pickup from
+              </label>
+              <select
+                id="coverage-pickup-select"
+                value={pickupId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === destinationId) setDestinationId(pickupId);
+                  setPickupId(next);
+                }}
+                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F6F8FB] dark:bg-[#060B16] text-[#0B1324] dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
+              >
+                {ROUTE_LOCATIONS.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name} ({loc.distanceKm} km) - {loc.serviceScope === 'doorstep' ? 'Doorstep hub' : 'Checkpoint'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-1 flex justify-center">
+              <button
+                type="button"
+                onClick={handleSwapRoute}
+                aria-label="Swap pickup and destination locations"
+                title="Swap locations"
+                className="min-h-[46px] min-w-[46px] rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F6F8FB] dark:bg-[#060B16] hover:border-[#0B3D91] dark:hover:border-[#FBBF24] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <ArrowRightLeft className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="md:col-span-4">
+              <label
+                htmlFor="coverage-destination-select"
+                className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
+              >
+                Deliver to
+              </label>
+              <select
+                id="coverage-destination-select"
+                value={destinationId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (next === pickupId) setPickupId(destinationId);
+                  setDestinationId(next);
+                }}
+                className="w-full min-h-[46px] px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F6F8FB] dark:bg-[#060B16] text-[#0B1324] dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
+              >
+                {ROUTE_LOCATIONS.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.name} ({loc.distanceKm} km) - {loc.serviceScope === 'doorstep' ? 'Doorstep hub' : 'Checkpoint'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-3">
+              <button
+                type="button"
+                onClick={() => onOpenBooking(pickupStop.id, destinationStop.id)}
+                className="group hover-gleam w-full min-h-[46px] px-5 py-2.5 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] text-[#060B16] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Book this route</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+            <span>
+              <strong className="font-semibold text-[#0B1324] dark:text-white">{pickupStop.name}</strong>
+              {' '}to{' '}
+              <strong className="font-semibold text-[#0B1324] dark:text-white">{destinationStop.name}</strong>
+              {' · '}
+              {pickupStop.serviceScope === 'doorstep' ? 'Doorstep pickup' : 'Highway checkpoint'} to{' '}
+              {destinationStop.serviceScope === 'doorstep' ? 'doorstep delivery' : 'highway checkpoint'}
+            </span>
+            <span className="font-mono font-semibold text-[#0B1324] dark:text-white tabular-nums">
+              ~{routeDistanceKm} km on {CORRIDOR_FACTS.highway}
+            </span>
+          </div>
+        </div>
+
+        {/* Clean Hairline Stop Directory Ledger */}
+        <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
           {filteredLocations.map((loc) => {
-            const isHub = loc.type === 'hub';
-            const isJunction = loc.type === 'junction';
+            const isPickup = pickupId === loc.id;
+            const isDestination = destinationId === loc.id;
+            const isHub = loc.serviceScope === 'doorstep';
 
             return (
-              <motion.div
+              <div
                 key={loc.id}
-                variants={itemVariants}
                 id={`loc-card-${loc.id}`}
-                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-[#0038BD] transition-all flex flex-col justify-between group"
+                className={`py-4 sm:py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-center transition-colors ${
+                  isPickup
+                    ? 'bg-blue-50/70 dark:bg-blue-950/20 -mx-3 px-3 rounded-lg'
+                    : isDestination
+                    ? 'bg-amber-50/70 dark:bg-amber-950/15 -mx-3 px-3 rounded-lg'
+                    : ''
+                }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white shadow-2xs ${
-                        isHub ? 'bg-[#0038BD]' : isJunction ? 'bg-slate-900 text-amber-400' : 'bg-amber-700'
-                      }`}>
-                        <MapPin className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="text-base font-black text-slate-900 leading-snug">
-                          {loc.name}
-                        </h4>
-                        <span className="text-xs font-bold text-[#0038BD]">
-                          {loc.marathiName}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                      isHub 
-                        ? 'bg-blue-50 text-[#0038BD] border border-blue-200' 
-                        : isJunction
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}>
-                      {loc.type === 'hub' ? 'City Hub' : loc.type === 'junction' ? 'Main Junction' : 'Village Point'}
-                    </span>
-                  </div>
-
-                  <div className="space-y-1 text-xs text-slate-600 mb-3 bg-slate-50 p-2.5 rounded-xl">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Taluka / Tehsil:</span>
-                      <strong className="text-slate-800">{loc.taluka}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">PIN Code:</span>
-                      <span className="font-mono font-semibold text-slate-800">{loc.pincode}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">Distance from Jalna:</span>
-                      <span className="font-bold text-amber-800">~{loc.distanceKm} km</span>
-                    </div>
-                  </div>
-
-                  {loc.popularLandmarks && loc.popularLandmarks.length > 0 && (
-                    <div className="mb-4">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
-                        Landmarks &amp; Drop Phatas:
-                      </span>
-                      <div className="flex flex-wrap gap-1">
-                        {loc.popularLandmarks.slice(0, 3).map((lm, i) => (
-                          <span key={i} className="text-[10px] bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-medium">
-                            {lm}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                <div className="md:col-span-3 flex items-baseline gap-2.5">
+                  <span className="font-display text-base font-bold text-[#0B1324] dark:text-white">
+                    {loc.name}
+                  </span>
+                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                    {loc.marathiName}
+                  </span>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                    Doorstep Pickup Available
-                  </span>
+                <div className="md:col-span-2 font-mono text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+                  {loc.distanceKm} km · {loc.pincode}
+                </div>
+
+                <div className="md:col-span-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300">
+                  {isHub ? 'Doorstep city hub' : 'Highway checkpoint'}
+                </div>
+
+                <div className="md:col-span-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                  {loc.popularLandmarks?.slice(0, 2).join(' · ') || loc.serviceSummary}
+                </div>
+
+                <div className="md:col-span-2 flex items-center md:justify-end gap-4 text-xs sm:text-sm font-semibold">
                   <button
-                    onClick={() => onOpenBooking(loc.id, loc.id === 'jalna' ? 'partur' : 'jalna')}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#0038BD] hover:text-[#002888] active:text-slate-950 transition-colors cursor-pointer"
+                    type="button"
+                    onClick={() => handleStopSelection(loc)}
+                    className={`min-h-[40px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                      isPickup
+                        ? 'text-[#0B3D91] dark:text-blue-400'
+                        : isDestination
+                        ? 'text-[#9A5200] dark:text-[#FBBF24]'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-[#0B1324] dark:hover:text-white'
+                    }`}
+                  >
+                    {isPickup && <Check className="w-3.5 h-3.5" />}
+                    <span>{isPickup ? 'Pickup' : isDestination ? 'Drop' : 'Select'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenBooking(loc.id, loc.id === 'partur' ? 'jalna' : 'partur')
+                    }
+                    className="min-h-[40px] inline-flex items-center gap-1 text-[#0B3D91] dark:text-[#FBBF24] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
                   >
                     <span>Book</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
-        </motion.div>
-
-        {/* Accepted Parcel Types Band */}
-        <motion.div
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-40px' }}
-          transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] }}
-          className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-md"
-        >
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8 pb-6 border-b border-slate-100">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#0038BD] bg-[#0038BD]/10 px-3 py-1 rounded-md">
-                ACCEPTED ITEMS
-              </span>
-              <h3 className="text-2xl font-black text-slate-900 mt-2">What Can You Send Along the Corridor?</h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Standard packages and bundles up to 25 kg accepted for regular runs.</p>
-            </div>
-            <button
-              onClick={() => onOpenBooking()}
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-white hover:text-white active:text-white bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] px-5 py-3 rounded-xl transition-all shadow-sm active:scale-95 cursor-pointer"
-            >
-              <span>Book Parcel Delivery</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {parcelCategories.map((cat, i) => (
-              <div key={i} className="p-4 rounded-2xl bg-slate-50/80 hover:bg-white border border-slate-200/80 hover:border-slate-300 hover:shadow-md transition-all flex flex-col justify-between">
-                <div>
-                  <div className="mb-3 flex items-center justify-between">
-                    <div className="p-2.5 rounded-xl bg-white shadow-xs border border-slate-200">
-                      {cat.icon}
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-                      {cat.rate}
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-black text-slate-900 leading-snug mb-1">{cat.label}</h4>
-                  <p className="text-[11px] text-slate-500 leading-normal">{cat.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-
+        </div>
       </div>
     </section>
   );

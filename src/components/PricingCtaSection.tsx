@@ -67,7 +67,11 @@ export const PricingCtaSection: React.FC<PricingCtaSectionProps> = ({ onOpenBook
           <div className="sm:col-span-7 space-y-2">
             <div className="inline-flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold">
               <Tag className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Pricing (From Jalna → Partur)</span>
+              <span className="inline-flex items-center gap-1">
+                <span>Pricing (From Jalna</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                <span>Partur)</span>
+              </span>
             </div>
             
             <div className="price-number text-3xl sm:text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tight">

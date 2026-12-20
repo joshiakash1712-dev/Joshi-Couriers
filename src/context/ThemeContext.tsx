@@ -15,31 +15,24 @@ const THEME_STORAGE_KEY = 'joshi_theme_preference';
 
 const getInitialTheme = (): Theme => {
   if (typeof window === 'undefined') {
-    return 'light';
+    return 'dark';
   }
 
   try {
-    // 1. Check dedicated localStorage key
     const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
     if (stored === 'light' || stored === 'dark') {
       return stored;
     }
 
-    // Fallback check for generic 'theme' key if previously used
     const genericStored = localStorage.getItem('theme') as Theme | null;
     if (genericStored === 'light' || genericStored === 'dark') {
       return genericStored;
     }
-
-    // 2. Check system color scheme preference
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
   } catch {
-    // Fallback if localStorage is restricted (e.g. strict private browsing / sandbox)
+    // Fallback if localStorage is restricted
   }
 
-  return 'light';
+  return 'dark';
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

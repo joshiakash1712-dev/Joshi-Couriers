@@ -3,10 +3,14 @@ export interface RouteLocation {
   name: string;
   marathiName: string;
   pincode: string;
-  taluka: string;
+  taluka: 'Jalna' | 'Partur';
   type: 'hub' | 'stop' | 'junction';
-  distanceKm: number; // approx km from Jalna
+  serviceScope: 'doorstep' | 'checkpoint';
+  roleLabel: string;
+  serviceSummary: string;
+  distanceKm: number; // verified km from Jalna along NH-752I
   corridor: 'main' | 'partur-spur';
+  coordinatesLabel?: string;
   popularLandmarks?: string[];
 }
 
@@ -18,8 +22,12 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431203 / 431213',
     taluka: 'Jalna',
     type: 'hub',
+    serviceScope: 'doorstep',
+    roleLabel: 'Origin Hub (Starting Point)',
+    serviceSummary: 'Full shop & doorstep pickup and return drop across listed Jalna areas',
     distanceKm: 0,
     corridor: 'main',
+    coordinatesLabel: '19.8347° N',
     popularLandmarks: ['Station Road', 'Old Jalna Gandhi Chaman', 'MIDC Phase I & II', 'Civil Hospital', 'Ambad Road'],
   },
   {
@@ -29,6 +37,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431213',
     taluka: 'Jalna',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #2',
+    serviceSummary: 'Corridor pickup & drop at Ramnagar phata and main road points',
     distanceKm: 8,
     corridor: 'main',
     popularLandmarks: ['Ramnagar Factory Phata', 'Ramnagar Main Road', 'Sugar Factory'],
@@ -40,6 +51,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431214',
     taluka: 'Jalna',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #3',
+    serviceSummary: 'Corridor pickup & drop at bus stop and main road checkpoint',
     distanceKm: 14,
     corridor: 'main',
     popularLandmarks: ['Sindhi Kalegaon Bus Stop', 'Gram Panchayat Phata', 'Main Road Checkpoint'],
@@ -51,6 +65,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431214',
     taluka: 'Jalna',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #4',
+    serviceSummary: 'Corridor pickup & drop at Chitali village stand on NH-752I',
     distanceKm: 19,
     corridor: 'main',
     popularLandmarks: ['Chitali Village Stand', 'Main Highway Road Phata'],
@@ -62,6 +79,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431214',
     taluka: 'Jalna',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #5',
+    serviceSummary: 'Corridor pickup & drop at Putali phata and village road point',
     distanceKm: 21,
     corridor: 'main',
     popularLandmarks: ['Putali Phata', 'Village Center Road'],
@@ -73,6 +93,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431214',
     taluka: 'Jalna',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #6',
+    serviceSummary: 'Corridor pickup & drop at Viregaon stand and highway crossing',
     distanceKm: 30,
     corridor: 'main',
     popularLandmarks: ['Viregaon Phata', 'Wiregaon Stand', 'Highway Crossing'],
@@ -84,6 +107,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431507',
     taluka: 'Partur',
     type: 'stop',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Checkpoint #7',
+    serviceSummary: 'Corridor pickup & drop at Watur bazaar and village checkpoints',
     distanceKm: 37,
     corridor: 'main',
     popularLandmarks: ['Watur Village Market', 'Gram Panchayat Office', 'Main Bazaar'],
@@ -95,6 +121,9 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431507',
     taluka: 'Partur',
     type: 'junction',
+    serviceScope: 'checkpoint',
+    roleLabel: 'Highway Junction #8',
+    serviceSummary: 'Corridor pickup & drop at NH-752I junction and Watur bus stand',
     distanceKm: 38,
     corridor: 'main',
     popularLandmarks: ['Highway Junction (NH-752I)', 'Watur Bus Stand', 'Hotels & Auto Stand'],
@@ -106,8 +135,12 @@ export const ROUTE_LOCATIONS: RouteLocation[] = [
     pincode: '431501',
     taluka: 'Partur',
     type: 'hub',
+    serviceScope: 'doorstep',
+    roleLabel: 'Destination Hub (Terminus)',
+    serviceSummary: 'Full shop & doorstep delivery and return pickup across Partur areas',
     distanceKm: 50,
     corridor: 'partur-spur',
+    coordinatesLabel: '19.5892° N',
     popularLandmarks: ['Cloth Bazaar', 'Sarafa Line', 'Partur Railway Station', 'APMC Market Yard', 'Main Bus Stand'],
   },
 ];

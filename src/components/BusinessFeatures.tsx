@@ -1,117 +1,106 @@
-import React, { useRef } from 'react';
-import { Clock, Handshake, ShieldCheck, CheckCircle, ArrowUpRight } from 'lucide-react';
-import { gsap, useGSAP } from '../lib/gsap';
+import React from 'react';
+import { Clock, Handshake, ShieldCheck, CheckCircle } from 'lucide-react';
+import { CORRIDOR_FACTS } from '../data/schedule';
 
 export const BusinessFeatures: React.FC = () => {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Safe GSAP enhancement: never hide content with autoAlpha: 0
-        // Content is 100% visible immediately, providing subtle entry motion
-        gsap.from('.feature-card', {
-          y: 16,
-          duration: 0.5,
-          stagger: 0.08,
-          ease: 'power2.out',
-          clearProps: 'all',
-        });
-      });
-    },
-    { scope: containerRef }
-  );
-
   return (
-    <div 
-      ref={containerRef}
-      className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 w-full"
+    <section
+      id="why-joshi"
+      aria-labelledby="why-joshi-heading"
+      className="w-full py-2 sm:py-4 scroll-mt-24"
     >
-      {/* Card 1: Next Morning Delivery */}
-      <div 
-        className="feature-card bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col justify-between text-left hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-      >
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-5 border-b border-slate-200/80 dark:border-slate-800">
         <div>
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/70 text-[#0038BD] dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/60">
-              <Clock className="w-6 h-6" strokeWidth={2.2} />
+          <span className="text-xs font-bold uppercase tracking-widest text-[#0038BD] dark:text-blue-400">
+            Why Joshi Couriers
+          </span>
+          <h2
+            id="why-joshi-heading"
+            className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-1 text-balance"
+          >
+            Direct Accountability on Every Morning Run
+          </h2>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium">
+          {CORRIDOR_FACTS.teamNames} ({CORRIDOR_FACTS.teamSummary})
+        </p>
+      </div>
+
+      {/* 3 Open Hairline Columns (Varying visual texture from heavy white cards) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 mt-6">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-[#0038BD] dark:text-blue-400 flex items-center justify-center border border-blue-500/20">
+              <Clock className="w-5 h-5" strokeWidth={2.2} />
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-400 border border-blue-100 dark:border-blue-900/50">
-              Daily 6:30-8:30 AM
+            <span className="text-xs font-bold text-[#0038BD] dark:text-blue-400 tabular-nums">
+              {CORRIDOR_FACTS.deliveryWindow}
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mb-2">
-            Next Morning Delivery
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+            Early-Morning Delivery Window
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-            We start at 4-5 AM daily from Jalna and reach Partur by <strong className="font-bold text-slate-900 dark:text-slate-200">6:00-6:30 AM</strong>. All merchant deliveries are completed right as shops open between <strong className="font-bold text-slate-900 dark:text-slate-200">6:30-8:30 AM</strong>.
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Daily Jalna departure ({CORRIDOR_FACTS.dispatchWindow}) reaches Partur around{' '}
+            <strong className="font-semibold text-slate-900 dark:text-slate-100">
+              {CORRIDOR_FACTS.arrivalWindow}
+            </strong>
+            , completing morning drops as markets open ({CORRIDOR_FACTS.estimatedCompletion.toLowerCase()}).
           </p>
+
+          <div className="pt-2 flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
+            <CheckCircle className="w-4 h-4 text-[#0038BD] dark:text-blue-400 shrink-0" />
+            <span>Predictable morning market arrival</span>
+          </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-          <CheckCircle className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400 shrink-0" />
-          <span>Before business hours guaranteed</span>
-        </div>
-      </div>
-
-      {/* Card 2: Business Focused */}
-      <div 
-        className="feature-card bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col justify-between text-left hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-      >
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-900/60">
-              <Handshake className="w-6 h-6" strokeWidth={2.2} />
+        <div className="space-y-3 md:border-l md:border-slate-200/80 dark:md:border-slate-800 md:pl-7">
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
+              <Handshake className="w-5 h-5" strokeWidth={2.2} />
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-900/50">
-              B2B &amp; Merchant Hubs
+            <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              Single-Vehicle Transit
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mb-2">
-            Business &amp; Wholesale Focused
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+            Zero Central Warehouse Sorting
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-            Specialized for textile merchants, auto parts distributors, book stores, pharmacies, and courier partners. No fragile parcel handovers through multiple central sorting hubs.
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Built for cloth shops, auto spare dealers, clinics, and pharmacies. Parcels stay inside one vehicle from collection to handover without intermediate transshipment.
           </p>
+
+          <div className="pt-2 flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
+            <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>Less handling across the {CORRIDOR_FACTS.distanceKm} km route</span>
+          </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-          <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>Zero transshipment breakage</span>
-        </div>
-      </div>
-
-      {/* Card 3: Personal & Reliable */}
-      <div 
-        className="feature-card bg-white dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-5 sm:p-6 flex flex-col justify-between text-left hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
-      >
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/70 text-[#EF8E01] flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-900/60">
-              <ShieldCheck className="w-6 h-6" strokeWidth={2.2} />
+        <div className="space-y-3 md:border-l md:border-slate-200/80 dark:md:border-slate-800 md:pl-7">
+          <div className="flex items-center justify-between">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-[#EF8E01] flex items-center justify-center border border-amber-500/20">
+              <ShieldCheck className="w-5 h-5" strokeWidth={2.2} />
             </div>
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-100 dark:border-amber-900/50">
-              Father &amp; Son Service
+            <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
+              Father &amp; Son Operated
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 mb-2">
-            Personal &amp; Reliable Handover
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+            Direct Operator Responsibility
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
-            Directly operated by Anant Joshi and his son (Akash Joshi) in their own vehicle (MH21 V 6370). Complete personal accountability, direct phone communication, and payment on delivery.
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Run directly by {CORRIDOR_FACTS.teamNames} in {CORRIDOR_FACTS.vehicleModel}. No advance booking fee required.
           </p>
-        </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-          <CheckCircle className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
-          <span>Pay on arrival with Cash or UPI</span>
+          <div className="pt-2 flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
+            <CheckCircle className="w-4 h-4 text-[#EF8E01] shrink-0" />
+            <span>Pay courier fee via Cash or UPI on delivery</span>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

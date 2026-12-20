@@ -29,7 +29,12 @@ import { useAuthParcel } from '../context/AuthParcelContext';
 import { useParcelNotifications } from '../context/NotificationContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
-import { ParcelItem, ParcelStatus } from '../types';
+import { ParcelStatus } from '../types';
+import {
+  CanonicalBusinessStatus,
+  getParcelStatusMeta,
+  normalizeToBusinessStatus,
+} from '../utils/parcelStatus';
 
 interface CustomerParcelsModalProps {
   isOpen: boolean;
@@ -64,7 +69,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
   const [viewMode, setViewMode] = useState<'consignments' | 'reports'>('consignments');
   const [reportTimeframe, setReportTimeframe] = useState<'this_month' | 'past_6_months' | 'yearly' | 'all_time'>('this_month');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'delivered'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | CanonicalBusinessStatus>('all');
   const [expandedParcelId, setExpandedParcelId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedReport, setCopiedReport] = useState(false);
@@ -75,6 +80,19 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
 
   const handleCopyReportStatement = () => {
     const rep = clientReport;
+    const pendingInPeriod = rep.ordersInPeriod.filter(
+      (p) => normalizeToBusinessStatus(p.status) === 'pending_approval'
+    ).length;
+    const waitingInPeriod = rep.ordersInPeriod.filter(
+      (p) => normalizeToBusinessStatus(p.status) === 'ordered'
+    ).length;
+    const pickedInPeriod = rep.ordersInPeriod.filter(
+      (p) => normalizeToBusinessStatus(p.status) === 'picked'
+    ).length;
+    const deliveredInPeriod = rep.ordersInPeriod.filter(
+      (p) => normalizeToBusinessStatus(p.status) === 'shipped'
+    ).length;
+
     let text = `*JOSHI COURIERS - CLIENT DELIVERY REPORT*\n`;
     text += `*Client / Merchant:* ${currentUser?.name || 'Customer'}\n`;
     if (currentUser?.businessName) text += `*Firm:* ${currentUser.businessName}\n`;
@@ -84,15 +102,16 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
     text += `-------------------------------------------\n`;
     text += `Total Parcels Booked: ${rep.totalOrders}\n`;
     text += `Total Logistics Spend: ₹${rep.totalSpend}\n`;
-    text += `• Phase 3 (Shipped & Delivered): ${rep.shippedCount}\n`;
-    text += `• Phase 2 (Picked - In Van Transit): ${rep.pickedCount}\n`;
-    text += `• Phase 1 (Ordered - Approved): ${rep.orderedCount}\n`;
+    text += `- Pending (Awaiting Admin Approval): ${pendingInPeriod}\n`;
+    text += `- Waiting (Approved, Waiting for Pickup): ${waitingInPeriod}\n`;
+    text += `- Picked (Parcel Picked Up): ${pickedInPeriod}\n`;
+    text += `- Delivered (Safely Delivered): ${deliveredInPeriod}\n`;
     text += `-------------------------------------------\n`;
     text += `Monthly Delivery Summary:\n`;
     rep.monthlyTrend.forEach((m) => {
-      text += `• ${m.monthLabel}: ${m.orderCount} orders | Spend: ₹${m.totalSpend} (Delivered: ${m.shipped})\n`;
+      text += `- ${m.monthLabel}: ${m.orderCount} orders | Spend: ₹${m.totalSpend} (Delivered: ${m.shipped})\n`;
     });
-    text += `\n*Corridor Fleet:* Mahindra Maxximo (MH21 V 6370)\n`;
+    text += `\n*Corridor Fleet:* Mahindra Maxximo Corridor Van\n`;
     text += `*Direct Handover:* Anant Joshi & Akash Joshi (+91 94040 40606)\n`;
 
     navigator.clipboard.writeText(text);
@@ -118,82 +137,39 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
   };
 
   const getStatusBadge = (status: ParcelStatus) => {
-    switch (status) {
+    const meta = getParcelStatusMeta(status);
+    switch (meta.canonical) {
       case 'pending_approval':
         return {
-          label: 'Pending Admin Approval',
-          bg: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700',
+          label: meta.label,
+          bg: meta.badgeClass,
           icon: Clock,
         };
       case 'ordered':
         return {
-          label: 'Phase 1: Ordered (Admin Approved)',
-          bg: 'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-700',
-          icon: CheckCircle2,
+          label: meta.label,
+          bg: meta.badgeClass,
+          icon: Package,
         };
       case 'picked':
         return {
-          label: 'Phase 2: Picked (Transporter Received)',
-          bg: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700',
+          label: meta.label,
+          bg: meta.badgeClass,
           icon: Truck,
         };
       case 'shipped':
         return {
-          label: 'Phase 3: Shipped (Delivered to Receiver)',
-          bg: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700',
+          label: meta.label,
+          bg: meta.badgeClass,
           icon: CheckCircle2,
-        };
-      case 'pickup_scheduled':
-        return {
-          label: 'Pickup Scheduled Today',
-          bg: 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700',
-          icon: Clock,
-        };
-      case 'picked_up':
-        return {
-          label: 'Picked Up (In Vehicle MH21 V 6370)',
-          bg: 'bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border-blue-300 dark:border-blue-700',
-          icon: Package,
-        };
-      case 'in_transit':
-        return {
-          label: 'In Transit (NH-752I Jalna ➔ Partur)',
-          bg: 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700',
-          icon: Truck,
-        };
-      case 'arrived_partur':
-        return {
-          label: 'Arrived Partur (6:15 AM)',
-          bg: 'bg-purple-100 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 border-purple-300 dark:border-purple-700',
-          icon: MapPin,
-        };
-      case 'out_for_delivery':
-        return {
-          label: 'Out For Delivery (6:30-8:30 AM Slot)',
-          bg: 'bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-200 border-orange-300 dark:border-orange-700',
-          icon: Truck,
-        };
-      case 'delivered':
-        return {
-          label: 'Delivered Hand-to-Hand',
-          bg: 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700',
-          icon: CheckCircle2,
-        };
-      default:
-        return {
-          label: status,
-          bg: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700',
-          icon: Package,
         };
     }
   };
 
   // Filter parcels
   const filteredParcels = userParcels.filter(p => {
-    const isCompleted = p.status === 'delivered' || p.status === 'shipped';
-    // Status filter
-    if (statusFilter === 'active' && isCompleted) return false;
-    if (statusFilter === 'delivered' && !isCompleted) return false;
+    const canonical = normalizeToBusinessStatus(p.status);
+    if (statusFilter !== 'all' && canonical !== statusFilter) return false;
 
     // Search query
     if (searchQuery.trim()) {
@@ -219,8 +195,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
     return true;
   });
 
-  const activeCount = userParcels.filter(p => p.status !== 'delivered' && p.status !== 'shipped').length;
-  const deliveredCount = userParcels.filter(p => p.status === 'delivered' || p.status === 'shipped').length;
+  const pendingCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'pending_approval').length;
+  const waitingCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'ordered').length;
+  const pickedCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'picked').length;
+  const deliveredCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'shipped').length;
   const totalFreight = userParcels.reduce((sum, p) => sum + p.fare, 0);
 
   return (
@@ -300,7 +278,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
           ) : (
             <div className="flex items-center justify-between w-full">
               <span className="text-xs text-slate-700 dark:text-slate-300">
-                Sign in with Google or Email to view and track your registered shipments.
+                Sign in with Google or Email to check your sender and receiver parcel statuses.
               </span>
               <button
                 onClick={onOpenAuth}
@@ -339,7 +317,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               >
                 Switch Account
               </button>
-              <span className="text-slate-300 dark:text-slate-600">•</span>
+              <span className="text-slate-300 dark:text-slate-600">|</span>
               <button
                 onClick={logout}
                 className="text-xs font-bold text-red-700 dark:text-red-300 hover:text-red-800 dark:hover:text-red-200 active:text-red-900 dark:active:text-white hover:underline cursor-pointer"
@@ -385,22 +363,22 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
             <div className="px-4 sm:px-6 py-4 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
               <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                  Total Shipments
+                  Pending / Waiting
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 mt-0.5 block">
-                  {userParcels.length}
+                <span className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-300 mt-0.5 block">
+                  {pendingCount} / {waitingCount}
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Jalna ➔ Partur</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">Approval &amp; pickup queue</span>
               </div>
 
-              <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 shadow-2xs">
-                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">
-                  Active / In Transit
+              <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 shadow-2xs">
+                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block">
+                  Picked
                 </span>
-                <span className="text-xl sm:text-2xl font-black text-amber-800 dark:text-amber-300 mt-0.5 block">
-                  {activeCount}
+                <span className="text-xl sm:text-2xl font-black text-indigo-800 dark:text-indigo-200 mt-0.5 block">
+                  {pickedCount}
                 </span>
-                <span className="text-[10px] text-amber-600 dark:text-amber-400/80 font-medium">Tomorrow 6:30-8:30 AM drop</span>
+                <span className="text-[10px] text-indigo-600 dark:text-indigo-400/80 font-medium">Tomorrow 6:30-8:30 AM drop</span>
               </div>
 
               <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
@@ -410,7 +388,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <span className="text-xl sm:text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-0.5 block">
                   {deliveredCount}
                 </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">100% Hand-to-hand</span>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">Delivered safely at receiver</span>
               </div>
 
               <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-2xs">
@@ -420,7 +398,11 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <span className="text-xl sm:text-2xl font-black text-[#0038BD] dark:text-blue-400 mt-0.5 block">
                   ₹{totalFreight}
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Cash / UPI on delivery</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 inline-flex items-center gap-1">
+                  <span>Jalna</span>
+                  <ArrowRight className="w-3 h-3 text-[#EF8E01]" />
+                  <span>Partur</span>
+                </span>
               </div>
             </div>
 
@@ -431,7 +413,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search by Tracking ID (e.g. JC-74891), Receiver, or City..."
+                  placeholder="Search by Parcel ID (e.g. JC-74891), Receiver, or City..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0038BD] focus:border-transparent bg-slate-50/50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
@@ -447,33 +429,53 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               </div>
 
               {/* Status Filter Buttons */}
-              <div className="flex items-center gap-1.5 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     statusFilter === 'all'
-                      ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
+                      ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   All ({userParcels.length})
                 </button>
                 <button
-                  onClick={() => setStatusFilter('active')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    statusFilter === 'active'
-                      ? 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white hover:text-white active:text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
+                  onClick={() => setStatusFilter('pending_approval')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === 'pending_approval'
+                      ? 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  Active ({activeCount})
+                  Pending ({pendingCount})
                 </button>
                 <button
-                  onClick={() => setStatusFilter('delivered')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                    statusFilter === 'delivered'
-                      ? 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white hover:text-white active:text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
+                  onClick={() => setStatusFilter('ordered')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === 'ordered'
+                      ? 'bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  Waiting ({waitingCount})
+                </button>
+                <button
+                  onClick={() => setStatusFilter('picked')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === 'picked'
+                      ? 'bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  Picked ({pickedCount})
+                </button>
+                <button
+                  onClick={() => setStatusFilter('shipped')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    statusFilter === 'shipped'
+                      ? 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
                   Delivered ({deliveredCount})
@@ -642,16 +644,16 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                                 {hist.note}
                               </strong>
                               <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono">
-                                {new Date(hist.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {hist.location}
+                                {new Date(hist.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} | {hist.location}
                               </span>
                             </div>
                           </div>
                         ))}
                       </div>
 
-                      <div className="pt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <div className="pt-2 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Carried directly by Akash Joshi &amp; Father in Mahindra Maxximo MH21 V 6370 without hub rerouting.</span>
+                        <span>Carried directly by Akash Joshi &amp; Anant Joshi in our enclosed Mahindra Maxximo van without hub rerouting.</span>
                       </div>
                     </div>
                   )}
@@ -662,16 +664,17 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                       onClick={() => setExpandedParcelId(isExpanded ? null : parcel.id)}
                       className="text-xs font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <span>{isExpanded ? 'Hide Timeline' : 'View Live Timeline'}</span>
+                      <span>{isExpanded ? 'Hide Timeline' : 'View Status Timeline'}</span>
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                     </button>
 
                     <div className="flex items-center gap-2">
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `*Joshi Couriers Parcel Tracking*%0A` +
-                          `Tracking ID: ${parcel.id}%0A` +
-                          `Route: ${parcel.fromCity} ➔ ${parcel.toCity}%0A` +
+                          `*Joshi Couriers Parcel Update*%0A` +
+                          `Parcel ID: ${parcel.id}%0A` +
+                          `Status: ${getParcelStatusMeta(parcel.status).label}%0A` +
+                          `Route: ${parcel.fromCity} to ${parcel.toCity}%0A` +
                           `Receiver: ${parcel.receiverName}%0A` +
                           `Delivery Window: ${parcel.deliverySlot}%0A` +
                           `Courier: Akash Joshi (+91 94040 40606)`
@@ -787,7 +790,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Phase 3: Shipped</span>
+                  <span>Delivered</span>
                 </div>
                 <span className="text-2xl sm:text-3xl font-black text-emerald-800 dark:text-emerald-300 mt-1 block">
                   {clientReport.shippedCount}
@@ -802,13 +805,13 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-800/60 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-xs font-semibold">
                   <Truck className="w-4 h-4 text-blue-600" />
-                  <span>Active In-Transit</span>
+                  <span>Pending, Waiting &amp; Picked</span>
                 </div>
                 <span className="text-2xl sm:text-3xl font-black text-blue-800 dark:text-blue-300 mt-1 block">
                   {clientReport.orderedCount + clientReport.pickedCount}
                 </span>
                 <span className="text-[11px] text-blue-600 dark:text-blue-400 block mt-0.5">
-                  {clientReport.orderedCount} ordered, {clientReport.pickedCount} in van
+                  {clientReport.orderedCount} pending or waiting, {clientReport.pickedCount} picked
                 </span>
               </div>
             </div>
@@ -878,9 +881,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewMode('consignments')}
-                  className="text-xs font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white hover:underline cursor-pointer inline-flex items-center gap-1"
                 >
-                  Manage All &rarr;
+                  <span>Manage All</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -900,13 +904,15 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                             <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
                               {ord.id}
                             </span>
-                            <span className="text-slate-400 dark:text-slate-500">•</span>
-                            <span className="text-slate-600 dark:text-slate-300 font-medium">
-                              {ord.fromCity} ➔ {ord.toCity}
+                            <span className="text-slate-400 dark:text-slate-500">|</span>
+                            <span className="text-slate-600 dark:text-slate-300 font-medium inline-flex items-center gap-1">
+                              <span>{ord.fromCity}</span>
+                              <ArrowRight className="w-3 h-3 text-[#EF8E01] shrink-0" />
+                              <span>{ord.toCity}</span>
                             </span>
                           </div>
                           <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
-                            Receiver: {ord.receiverName} ({ord.receiverPhone}) • {new Date(ord.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                            Receiver: {ord.receiverName} ({ord.receiverPhone}) | {new Date(ord.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                           </p>
                         </div>
 
@@ -930,16 +936,19 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Truck className="w-4 h-4 text-[#0038BD] shrink-0" />
-                <span>
-                  All consignments delivered on the Jalna ➔ Partur (6:30-8:30 AM) morning run in Mahindra Maxximo MH21 V 6370.
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  <span>All consignments delivered on the Jalna</span>
+                  <ArrowRight className="w-3 h-3 text-[#EF8E01] inline" />
+                  <span>Partur (6:30-8:30 AM) morning run via Mahindra Maxximo corridor van.</span>
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setViewMode('consignments')}
-                className="text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white font-bold hover:underline shrink-0 cursor-pointer"
+                className="text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white font-bold hover:underline shrink-0 cursor-pointer inline-flex items-center gap-1"
               >
-                View Consignments &rarr;
+                <span>View Consignments</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -947,8 +956,13 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
 
         {/* Footer info */}
         <div className="p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 shrink-0">
-          <p>
-            Daily Morning Delivery: <strong className="text-slate-800 dark:text-slate-200">Jalna ➔ Partur (6:30 - 8:30 AM)</strong>.
+          <p className="inline-flex flex-wrap items-center gap-1">
+            <span>Daily Morning Delivery:</span>
+            <strong className="text-slate-800 dark:text-slate-200 inline-flex items-center gap-1">
+              <span>Jalna</span>
+              <ArrowRight className="w-3 h-3 text-[#EF8E01]" />
+              <span>Partur (6:30 - 8:30 AM)</span>
+            </strong>
           </p>
           <a
             href="tel:+919404040606"

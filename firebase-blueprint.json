@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated user profile with role and merchant details",
+      "description": "Authenticated user profile with role, account tier, and merchant details",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
@@ -10,11 +10,16 @@
         "email": { "type": "string", "maxLength": 200 },
         "phone": { "type": "string", "maxLength": 30 },
         "businessName": { "type": "string", "maxLength": 200 },
+        "businessAddress": { "type": "string", "maxLength": 500 },
         "city": { "type": "string", "maxLength": 100 },
         "defaultAddress": { "type": "string", "maxLength": 500 },
         "role": { "type": "string", "enum": ["customer", "admin", "team"] },
+        "accountType": { "type": "string", "enum": ["personal", "business"] },
+        "accountStatus": { "type": "string", "enum": ["active", "inactive", "suspended"] },
+        "businessCategory": { "type": "string", "maxLength": 100 },
         "avatarUrl": { "type": "string", "maxLength": 1000 },
-        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 }
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 }
       },
       "required": ["id", "name", "role", "createdAt"]
     },
@@ -59,7 +64,12 @@
             "delivered"
           ]
         },
+        "collectionDate": { "type": "string", "maxLength": 40 },
+        "collectionStatus": { "type": "string", "enum": ["pending", "collected", "failed", "rescheduled"] },
+        "collectedBy": { "type": "string", "maxLength": 128 },
+        "collectedAt": { "type": "string", "maxLength": 40 },
         "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 },
         "scheduledDeliveryDate": { "type": "string", "maxLength": 40 },
         "deliverySlot": { "type": "string", "maxLength": 120 },
         "history": { "type": "array", "description": "Append-only shipment milestone log" }
@@ -141,6 +151,111 @@
         "deliverySlot",
         "history"
       ]
+    },
+    "BusinessCategory": {
+      "title": "BusinessCategory",
+      "description": "Configurable business category for merchant accounts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 }
+      },
+      "required": ["id", "name", "slug", "isActive", "createdAt", "updatedAt"]
+    },
+    "SavedReceiver": {
+      "title": "SavedReceiver",
+      "description": "Saved recipient contact scoped to a business merchant account",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "businessUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "receiverPhone": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "businessName": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "pincode": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 }
+      },
+      "required": [
+        "id",
+        "businessUid",
+        "receiverName",
+        "receiverPhone",
+        "address",
+        "location",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinancialTransaction": {
+      "title": "FinancialTransaction",
+      "description": "Courier charge and collection ledger record keyed by tracking ID",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "trackingId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "senderBusiness": { "type": "string", "maxLength": 200 },
+        "receiverName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "receiverPhone": { "type": "string", "maxLength": 30 },
+        "charge": { "type": "number" },
+        "amountReceived": { "type": "number" },
+        "outstanding": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partially_paid", "paid"] },
+        "deliveryStatus": { "type": "string", "enum": ["pending", "collected", "in_transit", "delivered"] },
+        "paymentMethod": { "type": "string", "enum": ["cash", "upi"] },
+        "paymentTimestamp": { "type": "string", "maxLength": 40 },
+        "collectedBy": { "type": "string", "maxLength": 120 },
+        "transactionRef": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "updatedAt": { "type": "string", "minLength": 10, "maxLength": 40 }
+      },
+      "required": [
+        "id",
+        "trackingId",
+        "senderName",
+        "receiverName",
+        "receiverPhone",
+        "charge",
+        "amountReceived",
+        "outstanding",
+        "paymentStatus",
+        "deliveryStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinancialTransactionCorrection": {
+      "title": "FinancialTransactionCorrection",
+      "description": "Immutable field-level audit log for edits to financial transactions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "transactionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "trackingId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fieldName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "oldValue": { "type": "string", "maxLength": 500 },
+        "newValue": { "type": "string", "maxLength": 500 },
+        "correctedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "correctionReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 }
+      },
+      "required": [
+        "id",
+        "transactionId",
+        "trackingId",
+        "fieldName",
+        "correctedBy",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -155,6 +270,22 @@
     "/parcel_tracking/{trackingId}": {
       "schema": "ParcelTrackingSummary",
       "description": "Public non-PII tracking projection for exact-ID lookup"
+    },
+    "/business_categories/{categoryId}": {
+      "schema": "BusinessCategory",
+      "description": "Business categories managed by admins for merchant registration"
+    },
+    "/saved_receivers/{receiverId}": {
+      "schema": "SavedReceiver",
+      "description": "Saved frequent receivers isolated per business account UID"
+    },
+    "/financial_transactions/{transactionId}": {
+      "schema": "FinancialTransaction",
+      "description": "Staff financial collection and billing ledger records"
+    },
+    "/financial_transactions/{transactionId}/corrections/{correctionId}": {
+      "schema": "FinancialTransactionCorrection",
+      "description": "Append-only audit trail for financial ledger corrections"
     }
   }
 }

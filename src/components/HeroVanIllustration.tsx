@@ -32,7 +32,7 @@ export const HeroVanIllustration: React.FC<HeroVanIllustrationProps> = ({ onOpen
             title="Switch route direction"
           >
             <ArrowRightLeft className="w-3 h-3 text-amber-700" />
-            <span className="font-semibold">{activeDirection === 'jalna-to-partur' ? 'Jalna ➔ Partur' : 'Partur ➔ Jalna'}</span>
+            <span className="font-semibold">{activeDirection === 'jalna-to-partur' ? 'Jalna to Partur' : 'Partur to Jalna'}</span>
           </button>
         </div>
 

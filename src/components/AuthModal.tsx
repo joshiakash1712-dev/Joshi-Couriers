@@ -39,6 +39,7 @@ interface AuthFeedback {
   title: string;
   message: string;
   field?: 'email' | 'password' | 'name' | 'phone' | 'business' | 'general';
+  showSignInRecovery?: boolean;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ 
@@ -188,7 +189,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       });
       scheduleRoleRedirect(user?.role);
     } catch (err: any) {
-      console.error('Google Sign In error:', err);
+      const code = String(err?.code || '');
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        console.warn('Google Sign In cancelled by user:', code);
+      } else {
+        console.warn('Google Sign In error:', err);
+      }
       const mapped = mapGoogleAuthError(err);
       setFeedback({
         type: 'error',
@@ -337,9 +343,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         });
         scheduleRoleRedirect(user?.role);
       } else {
-        const demoEmail = emailInput.trim().toLowerCase();
-        const demoPass = passwordInput.trim();
-
         const user = await signInWithEmail(emailInput, passwordInput);
         setFeedback({
           type: 'success',
@@ -349,43 +352,59 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         scheduleRoleRedirect(user?.role);
       }
     } catch (err: any) {
-      console.error('Email authentication error:', err);
-      if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+      const code = String(err?.code || '');
+      const expectedAuthCodes = new Set([
+        'auth/user-not-found',
+        'auth/wrong-password',
+        'auth/invalid-credential',
+        'auth/email-already-in-use',
+        'auth/weak-password',
+        'auth/invalid-email',
+        'auth/too-many-requests',
+        'auth/operation-not-allowed',
+      ]);
+      if (expectedAuthCodes.has(code)) {
+        console.warn('Email authentication rejected:', code);
+      } else {
+        console.warn('Email authentication issue:', err);
+      }
+      if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
         setFeedback({
           type: 'error',
-          title: 'Incorrect Credentials',
-          message: 'The email or password does not match our records. Please verify or reset your password.',
-          field: 'password'
+          title: 'Email or Password Did Not Match',
+          message: 'No matching email/password account was found. Check your password, create a new account, reset your password, or sign in with Google if you registered via Google.',
+          field: 'password',
+          showSignInRecovery: viewMode === 'signin',
         });
-      } else if (err.code === 'auth/operation-not-allowed') {
+      } else if (code === 'auth/operation-not-allowed') {
         setFeedback({
           type: 'error',
           title: 'Use Google Sign-In',
           message: 'Email and password sign-in is not enabled on this project yet. Please click "Continue with Google" below.',
           field: 'general'
         });
-      } else if (err.code === 'auth/too-many-requests') {
+      } else if (code === 'auth/too-many-requests') {
         setFeedback({
           type: 'error',
           title: 'Too Many Attempts',
           message: 'Access is temporarily paused after repeated attempts. Please wait a minute or sign in with Google.',
           field: 'general'
         });
-      } else if (err.code === 'auth/email-already-in-use') {
+      } else if (code === 'auth/email-already-in-use') {
         setFeedback({
           type: 'error',
           title: 'Account Already Exists',
           message: 'An account with this email address already exists. Please sign in instead.',
           field: 'email'
         });
-      } else if (err.code === 'auth/weak-password') {
+      } else if (code === 'auth/weak-password') {
         setFeedback({
           type: 'error',
           title: 'Password Too Weak',
           message: 'Password must contain at least 6 characters.',
           field: 'password'
         });
-      } else if (err.code === 'auth/invalid-email') {
+      } else if (code === 'auth/invalid-email') {
         setFeedback({
           type: 'error',
           title: 'Invalid Email Format',
@@ -490,7 +509,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <g className="opacity-90">
             <circle cx="600" cy="170" r="4.5" fill="#0038BD" stroke="white" strokeWidth="1.5" />
-            <text x="600" y="152" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="monospace" letterSpacing="0.08em">MH-21 DISPATCH</text>
+            <text x="600" y="152" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="monospace" letterSpacing="0.08em">CORRIDOR DISPATCH</text>
           </g>
 
           <g className="opacity-80">
@@ -600,6 +619,38 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <div className="flex-1 min-w-0">
                 <p className="font-bold tracking-tight">{feedback.title}</p>
                 <p className="opacity-90 leading-relaxed mt-0.5">{feedback.message}</p>
+                {feedback.showSignInRecovery && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode('register');
+                        clearFeedback();
+                      }}
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-white/85 dark:bg-slate-800/85 border border-red-300/60 dark:border-red-700/60 text-xs font-semibold text-slate-900 dark:text-white hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Create Account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode('forgot_password');
+                        clearFeedback();
+                      }}
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-white/85 dark:bg-slate-800/85 border border-red-300/60 dark:border-red-700/60 text-xs font-semibold text-slate-900 dark:text-white hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      Reset Password
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleGoogleSignIn()}
+                      disabled={loading}
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-[#0038BD] text-white text-xs font-semibold hover:bg-[#002888] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    >
+                      Use Google Sign-In
+                    </button>
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -690,10 +741,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors">
-                          Customer Parcel Tracking
+                          My Parcels &amp; Status
                         </p>
                         <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                          Review dispatches and delivery history
+                          View Pending, Waiting, Picked, and Delivered parcels
                         </p>
                       </div>
                     </div>
@@ -719,7 +770,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         My Deliveries & Shipments
                       </p>
                       <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                        Live tracking status and parcel history
+                        Check Pending, Waiting, Picked, and Delivered status
                       </p>
                     </div>
                   </div>

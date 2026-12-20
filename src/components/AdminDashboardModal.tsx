@@ -34,12 +34,14 @@ import {
   Phone as PhoneIcon,
   LogOut,
   User as UserIcon,
-  Settings
+  Settings,
+  ArrowRight
 } from 'lucide-react';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useToast } from '../hooks/useToast';
 import { useBodyScrollLock, useModalScrollForwarding } from '../hooks/useBodyScrollLock';
 import { ParcelItem, ParcelStatus, UserProfile, UserRole, FinancialTransaction, DailyCollectionReport, MonthlyReport, VendorReport, SavedReceiver, BusinessCategory, NewFinancialTransactionInput, NewSavedReceiverInput, NewBusinessCategoryInput } from '../types';
+import { getParcelStatusMeta, normalizeToBusinessStatus } from '../utils/parcelStatus';
 import {
   apiGetPendingApprovalParcels,
   apiGetDailyPickupList,
@@ -93,7 +95,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     bulkApproveOrders,
     bulkMarkPicked,
     listAllUsers,
-    updateUserRole
+    updateUserRole,
+    refreshParcels
   } = useAuthParcel();
   
   const toast = useToast();
@@ -113,7 +116,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const [activeTab, setActiveTab] = useState<'manifest' | 'analytics' | 'tripsheet' | 'users' | 'daily-pickup' | 'pickup-approval'>('manifest');
+  const [activeTab, setActiveTab] = useState<
+    | 'manifest'
+    | 'analytics'
+    | 'tripsheet'
+    | 'users'
+    | 'daily-pickup'
+    | 'pickup-approval'
+    | 'financial-ledger'
+    | 'business-contacts'
+    | 'business-categories'
+  >('manifest');
   const [manifestSearch, setManifestSearch] = useState('');
   const [selectedPhaseFilter, setSelectedPhaseFilter] = useState<'all' | 'pending_approval' | 'ordered' | 'picked' | 'shipped'>('all');
   const [selectedRouteFilter, setSelectedRouteFilter] = useState<string>('all');
@@ -136,34 +149,64 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [dailyPickupParcels, setDailyPickupParcels] = useState<ParcelItem[]>([]);
   const [allParcels, setAllParcels] = useState<ParcelItem[]>([]);
   const [pickupLoading, setPickupLoading] = useState(false);
+  const [pickupError, setPickupError] = useState<string | null>(null);
   const [collectingId, setCollectingId] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [schedulingId, setSchedulingId] = useState<string | null>(null);
   const [collectionNote, setCollectionNote] = useState('');
+  const [approvalEdits, setApprovalEdits] = useState<Record<string, { fare: string; collectionDate: string }>>({});
+  const [failingParcelId, setFailingParcelId] = useState<string | null>(null);
+  const [failureReasonInput, setFailureReasonInput] = useState('');
+  const [rescheduleParcelId, setRescheduleParcelId] = useState<string | null>(null);
+  const [rescheduleDateInput, setRescheduleDateInput] = useState('');
+  const [rejectingFormParcelId, setRejectingFormParcelId] = useState<string | null>(null);
+  const [rejectionReasonInput, setRejectionReasonInput] = useState('');
 
-  useEffect(() => {
-    if (!isOpen) return;
-    loadPickupData();
-  }, [isOpen]);
-
-  const loadPickupData = async () => {
+  const loadPickupData = async (dateOverride?: string) => {
+    if (!isStaffMember) return;
+    const targetDate = dateOverride || pickupDate;
     setPickupLoading(true);
+    setPickupError(null);
     try {
       const [pendingResp, dailyResp, allResp] = await Promise.allSettled([
         apiGetPendingApprovalParcels(),
-        apiGetDailyPickupList(pickupDate),
+        apiGetDailyPickupList(targetDate),
         apiGetAllParcels(),
       ]);
-      if (pendingResp.status === 'fulfilled') setPendingApprovalParcels(pendingResp.value);
-      if (dailyResp.status === 'fulfilled') setDailyPickupParcels(dailyResp.value.parcels);
-      if (allResp.status === 'fulfilled') setAllParcels(allResp.value);
+      if (pendingResp.status === 'fulfilled' && Array.isArray(pendingResp.value)) {
+        setPendingApprovalParcels(pendingResp.value);
+      }
+      if (dailyResp.status === 'fulfilled' && Array.isArray(dailyResp.value?.parcels)) {
+        setDailyPickupParcels(dailyResp.value.parcels);
+      }
+      if (allResp.status === 'fulfilled' && Array.isArray(allResp.value)) {
+        setAllParcels(allResp.value);
+      }
+      const firstRejected = [pendingResp, dailyResp, allResp].find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected'
+      );
+      if (firstRejected) {
+        const msg =
+          firstRejected.reason instanceof Error
+            ? firstRejected.reason.message
+            : 'Database temporarily unavailable. Please try again.';
+        setPickupError(msg);
+      }
     } catch (err) {
-      console.error('Failed to load pickup data:', err);
+      console.warn('Failed to load pickup data:', err);
+      setPickupError(
+        err instanceof Error ? err.message : 'Database temporarily unavailable. Please try again.'
+      );
     } finally {
       setPickupLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!isOpen || !isStaffMember) return;
+    loadPickupData();
+  }, [isOpen, isStaffMember]);
 
   const handleMarkCollected = async (parcelId: string, collectedByName: string) => {
     setCollectingId(parcelId);
@@ -174,7 +217,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         meta: { trackingId: parcelId },
       });
       setCollectionNote('');
-      await loadPickupData();
+      await Promise.all([loadPickupData(), refreshParcels()]);
     } catch (err: any) {
       toast.error(err?.message || 'Could not mark parcel as collected.', {
         title: 'Collection Failed',
@@ -192,7 +235,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         title: 'Collection Failure Recorded',
         meta: { trackingId: parcelId },
       });
-      await loadPickupData();
+      await Promise.all([loadPickupData(), refreshParcels()]);
     } catch (err: any) {
       toast.error(err?.message || 'Could not record collection failure.', {
         title: 'Update Failed',
@@ -210,7 +253,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         title: 'Approval Complete',
         meta: { trackingId: parcelId },
       });
-      await loadPickupData();
+      await Promise.all([loadPickupData(), refreshParcels()]);
     } catch (err: any) {
       toast.error(err?.message || 'Could not approve parcel.', {
         title: 'Approval Failed',
@@ -228,7 +271,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         title: 'Rejection Recorded',
         meta: { trackingId: parcelId },
       });
-      await loadPickupData();
+      await Promise.all([loadPickupData(), refreshParcels()]);
     } catch (err: any) {
       toast.error(err?.message || 'Could not reject parcel.', {
         title: 'Rejection Failed',
@@ -246,7 +289,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         title: 'Scheduled',
         meta: { trackingId: parcelId },
       });
-      await loadPickupData();
+      await Promise.all([loadPickupData(), refreshParcels()]);
     } catch (err: any) {
       toast.error(err?.message || 'Could not schedule collection.', {
         title: 'Schedule Failed',
@@ -262,6 +305,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [monthlyReport, setMonthlyReport] = useState<MonthlyReport | null>(null);
   const [vendorReport, setVendorReport] = useState<VendorReport[]>([]);
   const [financialLoading, setFinancialLoading] = useState(false);
+  const [financialError, setFinancialError] = useState<string | null>(null);
   const [financialReportDate, setFinancialReportDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split('T')[0];
@@ -271,21 +315,46 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return today.toISOString().slice(0, 7);
   });
 
-  const loadFinancialData = async () => {
+  const loadFinancialData = async (dateOverride?: string, monthOverride?: string) => {
+    if (!isStaffMember) return;
+    const targetDate = dateOverride || financialReportDate;
+    const targetMonth = monthOverride || financialMonth;
     setFinancialLoading(true);
+    setFinancialError(null);
     try {
       const [txnsResp, dailyResp, monthlyResp, vendorResp] = await Promise.allSettled([
         apiListFinancialTransactions(),
-        apiGetDailyCollectionReport(financialReportDate),
-        apiGetMonthlyReport(financialMonth),
+        apiGetDailyCollectionReport(targetDate),
+        apiGetMonthlyReport(targetMonth),
         apiGetVendorReport(),
       ]);
-      if (txnsResp.status === 'fulfilled') setFinancialTransactions(txnsResp.value);
-      if (dailyResp.status === 'fulfilled') setDailyReport(dailyResp.value);
-      if (monthlyResp.status === 'fulfilled') setMonthlyReport(monthlyResp.value);
-      if (vendorResp.status === 'fulfilled') setVendorReport(vendorResp.value);
+      if (txnsResp.status === 'fulfilled' && Array.isArray(txnsResp.value)) {
+        setFinancialTransactions(txnsResp.value);
+      }
+      if (dailyResp.status === 'fulfilled' && dailyResp.value) {
+        setDailyReport(dailyResp.value);
+      }
+      if (monthlyResp.status === 'fulfilled' && monthlyResp.value) {
+        setMonthlyReport(monthlyResp.value);
+      }
+      if (vendorResp.status === 'fulfilled' && Array.isArray(vendorResp.value)) {
+        setVendorReport(vendorResp.value);
+      }
+      const firstRejected = [txnsResp, dailyResp, monthlyResp, vendorResp].find(
+        (r): r is PromiseRejectedResult => r.status === 'rejected'
+      );
+      if (firstRejected) {
+        setFinancialError(
+          firstRejected.reason instanceof Error
+            ? firstRejected.reason.message
+            : 'Database temporarily unavailable. Please try again.'
+        );
+      }
     } catch (err) {
-      console.error('Failed to load financial data:', err);
+      console.warn('Failed to load financial data:', err);
+      setFinancialError(
+        err instanceof Error ? err.message : 'Database temporarily unavailable. Please try again.'
+      );
     } finally {
       setFinancialLoading(false);
     }
@@ -305,18 +374,41 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const [savedReceivers, setSavedReceivers] = useState<SavedReceiver[]>([]);
   const [businessCategories, setBusinessCategories] = useState<BusinessCategory[]>([]);
   const [contactsLoading, setContactsLoading] = useState(false);
+  const [showAddReceiverForm, setShowAddReceiverForm] = useState(false);
+  const [newReceiverForm, setNewReceiverForm] = useState<NewSavedReceiverInput>({
+    receiverName: '',
+    receiverPhone: '',
+    businessName: '',
+    address: '',
+    location: '',
+    pincode: '',
+    notes: '',
+  });
+  const [confirmDeleteReceiverId, setConfirmDeleteReceiverId] = useState<string | null>(null);
+  const [showAddCategoryForm, setShowAddCategoryForm] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryDescription, setNewCategoryDescription] = useState('');
+  const [confirmDeleteCategoryId, setConfirmDeleteCategoryId] = useState<string | null>(null);
 
   const loadContactsData = async () => {
     setContactsLoading(true);
     try {
-      const [receiversResp, categoriesResp] = await Promise.allSettled([
-        apiListSavedReceivers(),
+      const tasks: [Promise<SavedReceiver[]> | null, Promise<BusinessCategory[]>] = [
+        currentUser?.accountType === 'business' ? apiListSavedReceivers() : null,
         apiListBusinessCategories(),
+      ];
+      const [receiversResp, categoriesResp] = await Promise.allSettled([
+        tasks[0] ?? Promise.resolve([]),
+        tasks[1],
       ]);
-      if (receiversResp.status === 'fulfilled') setSavedReceivers(receiversResp.value);
-      if (categoriesResp.status === 'fulfilled') setBusinessCategories(categoriesResp.value);
+      if (receiversResp.status === 'fulfilled' && Array.isArray(receiversResp.value)) {
+        setSavedReceivers(receiversResp.value);
+      }
+      if (categoriesResp.status === 'fulfilled' && Array.isArray(categoriesResp.value)) {
+        setBusinessCategories(categoriesResp.value);
+      }
     } catch (err) {
-      console.error('Failed to load contacts data:', err);
+      console.warn('Failed to load contacts data:', err);
     } finally {
       setContactsLoading(false);
     }
@@ -342,10 +434,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     }
   };
 
-  const handleDeleteSavedReceiver = async (id: number) => {
-    if (!window.confirm('Delete this saved receiver?')) return;
+  const handleDeleteSavedReceiver = async (id: string) => {
     try {
       await apiDeleteSavedReceiver(id);
+      setConfirmDeleteReceiverId(null);
       toast.success('Receiver removed.', { title: 'Contact Deleted' });
       await loadContactsData();
     } catch (err: any) {
@@ -355,11 +447,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    loadFinancialData();
-    if (currentUser?.accountType === 'business') {
+    if (isVerifiedAdmin) {
+      loadFinancialData();
+    }
+    if (isVerifiedAdmin || currentUser?.accountType === 'business') {
       loadContactsData();
     }
-  }, [isOpen, currentUser?.accountType]);
+  }, [isOpen, isVerifiedAdmin, currentUser?.accountType]);
 
   useEffect(() => {
     if (!isOpen || activeTab !== 'users' || !isVerifiedAdmin) return;
@@ -382,14 +476,27 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     };
   }, [isOpen, activeTab, isVerifiedAdmin, listAllUsers, toast]);
 
-  // Phase counts
+  // Status counts normalized to the 4 business states
   const phaseCounts = useMemo(() => {
+    let pending_approval = 0;
+    let ordered = 0;
+    let picked = 0;
+    let shipped = 0;
+
+    parcels.forEach((p) => {
+      const canonical = normalizeToBusinessStatus(p.status);
+      if (canonical === 'pending_approval') pending_approval++;
+      else if (canonical === 'ordered') ordered++;
+      else if (canonical === 'picked') picked++;
+      else shipped++;
+    });
+
     return {
       all: parcels.length,
-      pending_approval: parcels.filter(p => p.status === 'pending_approval').length,
-      ordered: parcels.filter(p => p.status === 'ordered').length,
-      picked: parcels.filter(p => p.status === 'picked' || p.status === 'picked_up' || p.status === 'in_transit' || p.status === 'arrived_partur' || p.status === 'out_for_delivery').length,
-      shipped: parcels.filter(p => p.status === 'shipped' || p.status === 'delivered').length,
+      pending_approval,
+      ordered,
+      picked,
+      shipped,
     };
   }, [parcels]);
 
@@ -404,18 +511,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const filteredParcels = useMemo(() => {
     return parcels
       .filter(p => {
-        // Phase filter
+        // Status filter
         if (selectedPhaseFilter !== 'all') {
-          if (selectedPhaseFilter === 'pending_approval' && p.status !== 'pending_approval') return false;
-          if (selectedPhaseFilter === 'ordered' && p.status !== 'ordered') return false;
-          if (selectedPhaseFilter === 'picked') {
-            const isPicked = p.status === 'picked' || p.status === 'picked_up' || p.status === 'in_transit' || p.status === 'arrived_partur' || p.status === 'out_for_delivery';
-            if (!isPicked) return false;
-          }
-          if (selectedPhaseFilter === 'shipped') {
-            const isShipped = p.status === 'shipped' || p.status === 'delivered';
-            if (!isShipped) return false;
-          }
+          if (normalizeToBusinessStatus(p.status) !== selectedPhaseFilter) return false;
         }
 
         // Route filter
@@ -561,14 +659,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   const handleStatusChange = async (parcelId: string, newStatus: ParcelStatus) => {
     try {
       await updateParcelStatus(parcelId, newStatus);
-      const friendly = newStatus.replace(/_/g, ' ');
-      toast.success(`Consignment ${parcelId} updated to ${friendly}.`, {
+      const statusMeta = getParcelStatusMeta(newStatus);
+      toast.success(`Parcel ${parcelId} updated to ${statusMeta.label}.`, {
         title: 'Status Updated',
         meta: { trackingId: parcelId },
         duration: 3000,
       });
     } catch (err: any) {
-      toast.error(err?.message || 'Could not update consignment status. Please try again.', {
+      toast.error(err?.message || 'Could not update parcel status. Please try again.', {
         title: 'Update Failed',
       });
     }
@@ -614,12 +712,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const handleBulkApprove = async () => {
-    const pendingIds = parcels.filter(p => p.status === 'pending_approval').map(p => p.id);
+    const pendingIds = parcels
+      .filter(p => normalizeToBusinessStatus(p.status) === 'pending_approval')
+      .map(p => p.id);
     if (pendingIds.length === 0) return;
     setIsBulkProcessing(true);
     try {
       await bulkApproveOrders(pendingIds);
-      toast.success(`Approved ${pendingIds.length} orders. Scheduled for corridor dispatch.`, {
+      toast.success(`Approved ${pendingIds.length} orders. Status set to Waiting for pickup.`, {
         title: 'Bulk Approval Complete',
         duration: 4000,
       });
@@ -631,13 +731,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const handleBulkMarkPicked = async () => {
-    const orderedIds = parcels.filter(p => p.status === 'ordered').map(p => p.id);
-    if (orderedIds.length === 0) return;
+    const waitingIds = parcels
+      .filter(p => normalizeToBusinessStatus(p.status) === 'ordered')
+      .map(p => p.id);
+    if (waitingIds.length === 0) return;
     setIsBulkProcessing(true);
     try {
-      await bulkMarkPicked(orderedIds);
-      toast.success(`Marked ${orderedIds.length} parcels as Picked in Mahindra Maxximo MH21 V 6370.`, {
-        title: 'Loaded in Vehicle',
+      await bulkMarkPicked(waitingIds);
+      toast.success(`Marked ${waitingIds.length} parcels as Picked.`, {
+        title: 'Parcels Picked Up',
         duration: 4000,
       });
     } catch {
@@ -648,14 +750,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const copyTripManifest = () => {
-    const activeParcels = parcels.filter(p => p.status !== 'shipped' && p.status !== 'delivered');
+    const activeParcels = parcels.filter(p => normalizeToBusinessStatus(p.status) !== 'shipped');
     const parcelList = activeParcels.length > 0 ? activeParcels : parcels;
 
     let text = `*JOSHI COURIERS - DAILY CORRIDOR DISPATCH SHEET*\n`;
     text += `*Fleet Vehicle:* Mahindra Maxximo (MH21 V 6370)\n`;
     text += `*Transporter Team:* Anant Joshi & Akash Joshi (+91 94040 40606)\n`;
     text += `*Dispatch Date:* ${new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}\n`;
-    text += `*Corridor:* Jalna (4:00-5:00 AM) ➔ Partur (6:00-6:30 AM)\n`;
+    text += `*Corridor:* Jalna (4:00-5:00 AM) to Partur (6:00-6:30 AM)\n`;
     text += `*Delivery Window:* 6:30 - 8:30 AM Doorstep Delivery\n`;
     text += `===========================================\n\n`;
 
@@ -663,7 +765,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     parcelList.forEach((p, idx) => {
       const isPaid = p.paymentStatus === 'collected';
       if (!isPaid) totalCOD += p.fare;
-      text += `${idx + 1}. [${p.id}] ${p.fromCity} ➔ ${p.toCity} (${p.status.toUpperCase()})\n`;
+      const statusLabel = getParcelStatusMeta(p.status).label.toUpperCase();
+      text += `${idx + 1}. [${p.id}] ${p.fromCity} to ${p.toCity} (${statusLabel})\n`;
       text += `   *To:* ${p.receiverName} (${p.receiverPhone})\n`;
       text += `   *Drop Address:* ${p.deliveryAddress}\n`;
       text += `   *Item:* ${p.parcelType} [${p.weightCategory}]\n`;
@@ -687,10 +790,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const getSenderWhatsAppUrl = (parcel: ParcelItem) => {
-    const text = `*Joshi Couriers - Booking Update* [${parcel.id}]\n\n` +
+    const statusLabel = getParcelStatusMeta(parcel.status).label;
+    const text = `*Joshi Couriers - Parcel Status Update* [${parcel.id}]\n\n` +
       `Hello ${parcel.senderName},\n` +
-      `Your parcel *${parcel.id}* to ${parcel.receiverName} (${parcel.toCity}) is currently: *${parcel.status.replace(/_/g, ' ').toUpperCase()}*.\n` +
-      `Transporter: Anant Joshi & Akash Joshi in vehicle MH21 V 6370.\n` +
+      `Your parcel *${parcel.id}* to ${parcel.receiverName} (${parcel.toCity}) is currently: *${statusLabel}*.\n` +
+      `Transporter: Anant Joshi & Akash Joshi.\n` +
       `Expected morning delivery window: 6:30 AM - 8:30 AM.\n\n` +
       `Thank you for shipping with Joshi Couriers Jalna.`;
     const cleanPhone = parcel.senderPhone ? parcel.senderPhone.replace(/\D/g, '') : '';
@@ -699,14 +803,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   };
 
   const getReceiverWhatsAppUrl = (parcel: ParcelItem) => {
+    const statusLabel = getParcelStatusMeta(parcel.status).label;
     const text = `*Joshi Couriers - Delivery Notification* [${parcel.id}]\n\n` +
       `Hello ${parcel.receiverName},\n` +
-      `A parcel from *${parcel.senderName}* (Jalna) is dispatched for you via Joshi Couriers.\n\n` +
-      `📦 *Tracking ID:* ${parcel.id}\n` +
-      `📍 *Drop Location:* ${parcel.deliveryAddress}\n` +
-      `💰 *Amount Due:* ₹${parcel.fare} (${parcel.paymentStatus === 'collected' ? 'Already Paid' : 'Cash on Delivery'})\n` +
-      `🚚 *Vehicle:* MH21 V 6370 (Mahindra Maxximo)\n` +
-      `⏰ *Delivery Window:* Tomorrow morning 6:30 AM - 8:30 AM\n\n` +
+      `A parcel from *${parcel.senderName}* (${parcel.fromCity}) is scheduled for you via Joshi Couriers.\n\n` +
+      `*Parcel ID:* ${parcel.id}\n` +
+      `*Status:* ${statusLabel}\n` +
+      `*Drop Location:* ${parcel.deliveryAddress}\n` +
+      `*Amount Due:* ₹${parcel.fare} (${parcel.paymentStatus === 'collected' ? 'Already Paid' : 'Cash on Delivery'})\n` +
+      `*Delivery Window:* Tomorrow morning 6:30 AM - 8:30 AM\n\n` +
       `Driver Contact: Akash Joshi (+91 94040 40606)`;
     const cleanPhone = parcel.receiverPhone ? parcel.receiverPhone.replace(/\D/g, '') : '';
     const phoneParam = cleanPhone.length >= 10 ? cleanPhone : '';
@@ -751,10 +856,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </h2>
               <p className="text-xs text-blue-100 dark:text-slate-300 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>Vehicle: <strong className="text-white">Mahindra Maxximo (MH21 V 6370)</strong></span>
-                <span>•</span>
+                <span aria-hidden="true">|</span>
                 <span>Crew: Anant Joshi &amp; Akash Joshi (+91 94040 40606)</span>
-                <span>•</span>
-                <span className="text-emerald-300 font-semibold">Morning Route: Jalna ➔ Partur</span>
+                <span aria-hidden="true">|</span>
+                <span className="text-emerald-300 font-semibold inline-flex items-center gap-1">
+                  <span>Morning Route: Jalna</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" />
+                  <span>Partur</span>
+                </span>
               </p>
             </div>
 
@@ -861,7 +970,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <Truck className="w-4 h-4" />
             <span>Live Parcel Manifest ({parcels.length})</span>
             {phaseCounts.pending_approval > 0 && (
-              <span className="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-black leading-none animate-pulse">
+              <span className="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-black leading-none whitespace-nowrap">
                 {phaseCounts.pending_approval} new
               </span>
             )}
@@ -915,7 +1024,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               }`}
             >
               <Truck className="w-4 h-4" />
-              <span>Today\'s Pickup ({dailyPickupParcels.length})</span>
+              <span>Today&apos;s Pickup ({dailyPickupParcels.length})</span>
             </button>
           )}
 
@@ -983,16 +1092,16 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-5 md:p-6 space-y-4"
           >
             
-            {/* Quick Phase Filter Badges */}
+            {/* Quick Status Filter Badges */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="text-slate-500 dark:text-slate-400 font-bold uppercase text-[10px] mr-1 hidden sm:inline">
-                Corridor Phase:
+                Parcel Status:
               </span>
               
               <button
                 type="button"
                 onClick={() => setSelectedPhaseFilter('all')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'all'
                     ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
@@ -1011,14 +1120,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedPhaseFilter('pending_approval')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'pending_approval'
                     ? 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white hover:text-white active:text-white shadow-xs'
                     : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/60 hover:text-amber-950 dark:hover:text-amber-100 active:bg-amber-200 dark:active:bg-amber-800/80 active:text-amber-950 dark:active:text-white'
                 }`}
               >
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>Needs Approval</span>
+                <span>Pending</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
                   selectedPhaseFilter === 'pending_approval'
                     ? 'bg-white/20 text-white'
@@ -1031,14 +1140,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedPhaseFilter('ordered')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'ordered'
                     ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white shadow-xs'
                     : 'bg-blue-50 dark:bg-blue-950/40 text-[#0038BD] dark:text-blue-200 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 hover:text-[#002888] dark:hover:text-blue-100 active:bg-blue-200 dark:active:bg-blue-800/80 active:text-[#002070] dark:active:text-white'
                 }`}
               >
                 <Package className="w-3.5 h-3.5" />
-                <span>Phase 1: Ordered</span>
+                <span>Waiting</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   selectedPhaseFilter === 'ordered'
                     ? 'bg-white/20 text-white'
@@ -1051,14 +1160,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedPhaseFilter('picked')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'picked'
                     ? 'bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white hover:text-white active:text-white shadow-xs'
                     : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 hover:text-indigo-950 dark:hover:text-indigo-100 active:bg-indigo-200 dark:active:bg-indigo-800/80 active:text-indigo-950 dark:active:text-white'
                 }`}
               >
                 <Truck className="w-3.5 h-3.5" />
-                <span>Phase 2: In Van (Picked)</span>
+                <span>Picked</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   selectedPhaseFilter === 'picked'
                     ? 'bg-white/20 text-white'
@@ -1071,14 +1180,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedPhaseFilter('shipped')}
-                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'shipped'
                     ? 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white hover:text-white active:text-white shadow-xs'
                     : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 hover:text-emerald-950 dark:hover:text-emerald-100 active:bg-emerald-200 dark:active:bg-emerald-800/80 active:text-emerald-950 dark:active:text-white'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Phase 3: Shipped (Delivered)</span>
+                <span>Delivered</span>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                   selectedPhaseFilter === 'shipped'
                     ? 'bg-white/20 text-white'
@@ -1093,15 +1202,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {phaseCounts.pending_approval > 0 && (
               <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 font-bold">
-                    !
+                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
                     <h4 className="font-bold text-amber-950 dark:text-amber-200 text-sm">
-                      {phaseCounts.pending_approval} Customer Bookings Awaiting Admin Confirmation
+                      {phaseCounts.pending_approval} Pending Parcels Awaiting Admin Approval
                     </h4>
                     <p className="text-amber-800 dark:text-amber-300 text-[11px] mt-0.5">
-                      Confirming will transition orders into Phase 1 (Ordered) for tomorrow morning's 4:00 AM dispatch.
+                      Approving moves these parcels to Waiting for pickup on tomorrow morning's 4:00 AM dispatch.
                     </p>
                   </div>
                 </div>
@@ -1126,10 +1235,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </div>
                   <div>
                     <h4 className="font-bold text-blue-950 dark:text-blue-200 text-sm">
-                      {phaseCounts.ordered} Orders Confirmed for Jalna Pickup &amp; Loading
+                      {phaseCounts.ordered} Approved Parcels Waiting for Pickup
                     </h4>
                     <p className="text-blue-800 dark:text-blue-300 text-[11px] mt-0.5">
-                      Transporter (Anant Joshi) receiving consignments into vehicle Mahindra Maxximo MH21 V 6370.
+                      Once collected by the transporter into Mahindra Maxximo MH21 V 6370, mark them as Picked.
                     </p>
                   </div>
                 </div>
@@ -1141,7 +1250,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   className="px-4 py-2 bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60 min-h-[44px]"
                 >
                   {isBulkProcessing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}
-                  <span>Mark All Loaded (In Van)</span>
+                  <span>Mark All Picked</span>
                 </button>
               </div>
             )}
@@ -1237,10 +1346,12 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </div>
               ) : (
                 filteredParcels.map((parcel) => {
-                  const isDelivered = parcel.status === 'shipped' || parcel.status === 'delivered';
-                  const isPicked = parcel.status === 'picked' || parcel.status === 'picked_up' || parcel.status === 'in_transit' || parcel.status === 'arrived_partur' || parcel.status === 'out_for_delivery';
-                  const isOrdered = parcel.status === 'ordered';
-                  const isPending = parcel.status === 'pending_approval';
+                  const businessStatus = normalizeToBusinessStatus(parcel.status);
+                  const statusMeta = getParcelStatusMeta(parcel.status);
+                  const isDelivered = businessStatus === 'shipped';
+                  const isPicked = businessStatus === 'picked';
+                  const isWaiting = businessStatus === 'ordered';
+                  const isPending = businessStatus === 'pending_approval';
 
                   return (
                     <div
@@ -1272,7 +1383,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-700/60 text-xs font-bold text-slate-800 dark:text-slate-200">
                             <MapPin className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400" />
                             <span>{parcel.fromCity}</span>
-                            <span>➔</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
                             <span>{parcel.toCity}</span>
                           </div>
 
@@ -1303,15 +1414,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             </span>
                           </button>
 
-                          {/* 3-Phase Direct Step Progression Action */}
+                          {/* 4-State Direct Step Progression Action */}
                           {isPending && (
                             <button
                               type="button"
                               onClick={async () => {
                                 try {
                                   await approveParcelOrder(parcel.id);
-                                  toast.success(`Order ${parcel.id} approved by admin. Status set to Ordered.`, {
-                                    title: 'Order Approved',
+                                  toast.success(`Parcel ${parcel.id} approved by admin. Status set to Waiting.`, {
+                                    title: 'Parcel Approved',
                                     meta: { trackingId: parcel.id },
                                   });
                                 } catch (err: any) {
@@ -1320,21 +1431,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
+                              className="px-3 py-1.5 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px] whitespace-nowrap"
                             >
                               <CheckCircle2 className="w-4 h-4" />
-                              <span>Approve Order</span>
+                              <span>Approve (Set Waiting)</span>
                             </button>
                           )}
 
-                          {isOrdered && (
+                          {isWaiting && (
                             <button
                               type="button"
                               onClick={async () => {
                                 try {
                                   await markParcelPicked(parcel.id);
-                                  toast.success(`Parcel ${parcel.id} marked as Picked in Mahindra Maxximo MH21 V 6370.`, {
-                                    title: 'Transporter Received',
+                                  toast.success(`Parcel ${parcel.id} marked as Picked.`, {
+                                    title: 'Parcel Picked Up',
                                     meta: { trackingId: parcel.id },
                                   });
                                 } catch (err: any) {
@@ -1343,10 +1454,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
+                              className="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px] whitespace-nowrap"
                             >
                               <Truck className="w-4 h-4" />
-                              <span>Transporter Received (Picked)</span>
+                              <span>Mark Picked</span>
                             </button>
                           )}
 
@@ -1356,7 +1467,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               onClick={async () => {
                                 try {
                                   await markParcelShipped(parcel.id);
-                                  toast.success(`Parcel ${parcel.id} delivered safely to receiver. Handover complete.`, {
+                                  toast.success(`Parcel ${parcel.id} marked as Delivered at receiver.`, {
                                     title: 'Delivery Completed',
                                     meta: { trackingId: parcel.id },
                                   });
@@ -1366,40 +1477,25 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px]"
+                              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px] whitespace-nowrap"
                             >
                               <CheckCircle2 className="w-4 h-4" />
-                              <span>Mark Shipped (Delivered)</span>
+                              <span>Mark Delivered</span>
                             </button>
                           )}
 
                           {/* Status Dropdown Selector */}
                           <div className="flex items-center gap-1">
                             <select
-                              value={parcel.status}
+                              value={businessStatus}
                               onChange={(e) => handleStatusChange(parcel.id, e.target.value as ParcelStatus)}
-                              className={`text-xs font-bold rounded-xl px-2.5 py-1.5 border cursor-pointer min-h-[38px] ${
-                                isDelivered
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                                  : isPicked
-                                  ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800'
-                                  : isOrdered
-                                  ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-800'
-                                  : isPending
-                                  ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                                  : 'bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                              }`}
+                              aria-label={`Parcel status for ${parcel.id}`}
+                              className={`text-xs font-bold rounded-xl px-2.5 py-1.5 border cursor-pointer min-h-[38px] ${statusMeta.selectClass}`}
                             >
-                              <option value="pending_approval">Pending Approval</option>
-                              <option value="ordered">Phase 1: Ordered (Confirmed)</option>
-                              <option value="picked">Phase 2: Picked (In Van)</option>
-                              <option value="shipped">Phase 3: Shipped (Delivered)</option>
-                              <option value="pickup_scheduled">Pickup Scheduled (Legacy)</option>
-                              <option value="picked_up">Picked Up (Legacy)</option>
-                              <option value="in_transit">In Transit (Legacy)</option>
-                              <option value="arrived_partur">Arrived Partur (Legacy)</option>
-                              <option value="out_for_delivery">Out for Delivery (Legacy)</option>
-                              <option value="delivered">Delivered (Legacy)</option>
+                              <option value="pending_approval">Pending (Awaiting Approval)</option>
+                              <option value="ordered">Waiting (Approved for Pickup)</option>
+                              <option value="picked">Picked (Parcel Picked Up)</option>
+                              <option value="shipped">Delivered (Delivered at Receiver)</option>
                             </select>
                           </div>
 
@@ -1674,8 +1770,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
 
               <div className="flex sm:flex-col items-center sm:items-end gap-2 shrink-0">
-                <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
-                  ● Vehicle Ready
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold whitespace-nowrap">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Vehicle Ready</span>
                 </span>
                 <span className="text-[11px] text-blue-200">Roof Carrier + Secure Cabin</span>
               </div>
@@ -1768,10 +1865,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                 {[
-                  { key: 'pending_approval', label: 'Pending Approval', count: phaseCounts.pending_approval, color: 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' },
-                  { key: 'ordered', label: 'Phase 1: Ordered', count: phaseCounts.ordered, color: 'bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' },
-                  { key: 'picked', label: 'Phase 2: In Van (Picked)', count: phaseCounts.picked, color: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60' },
-                  { key: 'shipped', label: 'Phase 3: Delivered', count: phaseCounts.shipped, color: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' },
+                  { key: 'pending_approval', label: 'Pending', count: phaseCounts.pending_approval, color: 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-800/60' },
+                  { key: 'ordered', label: 'Waiting', count: phaseCounts.ordered, color: 'bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 border-blue-200 dark:border-blue-800/60' },
+                  { key: 'picked', label: 'Picked', count: phaseCounts.picked, color: 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60' },
+                  { key: 'shipped', label: 'Delivered', count: phaseCounts.shipped, color: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60' },
                   { key: 'cod_pending', label: 'COD Uncollected', count: parcels.filter(p => p.paymentStatus !== 'collected').length, color: 'bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-300 border-rose-200 dark:border-rose-800/60' },
                 ].map(item => (
                   <div 
@@ -1837,7 +1934,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               <div className="p-4 bg-slate-100 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
                   <span>Departure: Jalna (4:00 - 5:00 AM)</span>
-                  <span>➔</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
                   <span>Arrival: Partur (6:00 - 6:30 AM)</span>
                 </div>
                 <div className="font-bold text-emerald-700 dark:text-emerald-400">
@@ -1850,12 +1947,12 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="py-2.5 px-3">#</th>
-                      <th className="py-2.5 px-3">Tracking ID</th>
+                      <th className="py-2.5 px-3">Parcel ID</th>
                       <th className="py-2.5 px-3">Receiver &amp; Drop Address</th>
                       <th className="py-2.5 px-3">Phone</th>
                       <th className="py-2.5 px-3">Item</th>
                       <th className="py-2.5 px-3">COD Due</th>
-                      <th className="py-2.5 px-3">Phase Status</th>
+                      <th className="py-2.5 px-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
@@ -1868,8 +1965,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <span className="font-mono font-black text-[#0038BD] dark:text-blue-300">
                             {parcel.id}
                           </span>
-                          <span className="block text-[10px] text-slate-400">
-                            {parcel.fromCity} ➔ {parcel.toCity}
+                          <span className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
+                            <span>{parcel.fromCity}</span>
+                            <ArrowRight className="w-3 h-3 shrink-0" />
+                            <span>{parcel.toCity}</span>
                           </span>
                         </td>
                         <td className="py-3 px-3">
@@ -1901,8 +2000,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           )}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-                            {parcel.status.replace(/_/g, ' ')}
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase border whitespace-nowrap ${getParcelStatusMeta(parcel.status).badgeClass}`}>
+                            {getParcelStatusMeta(parcel.status).label}
                           </span>
                         </td>
                       </tr>
@@ -2022,15 +2121,31 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 type="date"
                 value={pickupDate}
                 onChange={(e) => {
-                  setPickupDate(e.target.value);
-                  loadPickupData();
+                  const nextDate = e.target.value;
+                  setPickupDate(nextDate);
+                  loadPickupData(nextDate);
                 }}
                 className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
               />
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                Jalna 4:00-5:00 AM → Partur 6:00-6:30 AM
+              <span className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                <span>Jalna 4:00-5:00 AM</span>
+                <ArrowRight className="w-3 h-3 shrink-0" />
+                <span>Partur 6:00-6:30 AM</span>
               </span>
             </div>
+
+            {pickupError && (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+                <span>{pickupError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadPickupData()}
+                  className="min-h-[44px] px-3.5 py-2 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors cursor-pointer shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             {pickupLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
@@ -2079,8 +2194,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length > 0 && (
               <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 font-bold">
-                    !
+                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
                     <h4 className="font-bold text-amber-950 dark:text-amber-200 text-sm">
@@ -2103,7 +2218,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     No parcels scheduled for pickup on {pickupDate}
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                    Approve pending requests and assign a collection date to add them to today\'s pickup list.
+                    Approve pending requests and assign a collection date to add them to today&apos;s pickup list.
                   </p>
                 </div>
               ) : (
@@ -2143,7 +2258,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200">
                           <MapPin className="w-3 h-3" />
                           <span>{parcel.fromCity}</span>
-                          <span>➔</span>
+                          <ArrowRight className="w-3 h-3 text-[#EF8E01] shrink-0" />
                           <span>{parcel.toCity}</span>
                         </div>
                         <div className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold">
@@ -2206,56 +2321,118 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       </div>
 
                       {/* Collection Actions */}
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        {isPending && (
-                          <>
-                            <button
-                              onClick={() => handleMarkCollected(parcel.id, currentUser?.name || 'Staff')}
-                              disabled={collectingId === parcel.id}
-                              className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
-                            >
-                              {collectingId === parcel.id ? (
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                              )}
-                              <span>Mark Collected</span>
-                            </button>
+                      <div className="space-y-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          {isPending && (
+                            <>
+                              <button
+                                onClick={() => handleMarkCollected(parcel.id, currentUser?.name || 'Staff')}
+                                disabled={collectingId === parcel.id}
+                                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                              >
+                                {collectingId === parcel.id ? (
+                                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                )}
+                                <span>Mark Collected</span>
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setRescheduleParcelId(null);
+                                  setFailingParcelId(failingParcelId === parcel.id ? null : parcel.id);
+                                  setFailureReasonInput('');
+                                }}
+                                disabled={collectingId === parcel.id}
+                                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                <span>Failed</span>
+                              </button>
+                            </>
+                          )}
+                          {!isCollected && (
                             <button
                               onClick={() => {
-                                const reason = window.prompt('Reason for collection failure:');
-                                if (reason) {
-                                  handleMarkFailed(parcel.id, reason);
-                                }
+                                setFailingParcelId(null);
+                                setRescheduleParcelId(rescheduleParcelId === parcel.id ? null : parcel.id);
+                                setRescheduleDateInput(parcel.collectionDate || pickupDate);
                               }}
-                              disabled={collectingId === parcel.id}
-                              className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                              disabled={collectingId === parcel.id || schedulingId === parcel.id || isCollected}
+                              className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
                             >
-                              <AlertTriangle className="w-3.5 h-3.5" />
-                              <span>Failed</span>
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>Reschedule</span>
                             </button>
-                          </>
+                          )}
+                          {isCollected && (
+                            <span className="flex-1 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
+                              <Check className="w-3.5 h-3.5" />
+                              <span>Collected</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {failingParcelId === parcel.id && (
+                          <div className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50">
+                            <input
+                              type="text"
+                              value={failureReasonInput}
+                              onChange={(e) => setFailureReasonInput(e.target.value)}
+                              placeholder="Enter reason for collection failure"
+                              className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={async () => {
+                                  if (!failureReasonInput.trim()) return;
+                                  await handleMarkFailed(parcel.id, failureReasonInput.trim());
+                                  setFailingParcelId(null);
+                                  setFailureReasonInput('');
+                                }}
+                                disabled={!failureReasonInput.trim() || collectingId === parcel.id}
+                                className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 min-h-[40px]"
+                              >
+                                Confirm Failed
+                              </button>
+                              <button
+                                onClick={() => setFailingParcelId(null)}
+                                className="px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer min-h-[40px]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
                         )}
-                        {!isCollected && (
-                          <button
-                            onClick={() => {
-                              const date = window.prompt('Reschedule collection date (YYYY-MM-DD):', pickupDate);
-                              if (date) {
-                                handleScheduleCollection(parcel.id, date);
-                              }
-                            }}
-                            disabled={collectingId === parcel.id || isCollected}
-                            className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
-                          >
-                            <Clock className="w-3.5 h-3.5" />
-                            <span>Reschedule</span>
-                          </button>
-                        )}
-                        {isCollected && (
-                          <span className="flex-1 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
-                            <Check className="w-3.5 h-3.5" />
-                            <span>Collected</span>
-                          </span>
+
+                        {rescheduleParcelId === parcel.id && (
+                          <div className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                            <input
+                              type="date"
+                              value={rescheduleDateInput}
+                              onChange={(e) => setRescheduleDateInput(e.target.value)}
+                              className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={async () => {
+                                  if (!rescheduleDateInput) return;
+                                  await handleScheduleCollection(parcel.id, rescheduleDateInput);
+                                  setRescheduleParcelId(null);
+                                }}
+                                disabled={!rescheduleDateInput || schedulingId === parcel.id}
+                                className="px-3 py-2 rounded-lg bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer disabled:opacity-50 min-h-[40px]"
+                              >
+                                Save Date
+                              </button>
+                              <button
+                                onClick={() => setRescheduleParcelId(null)}
+                                className="px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer min-h-[40px]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -2328,7 +2505,15 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
             )}
 
-            {pendingApprovalParcels.map((parcel) => (
+            {pendingApprovalParcels.map((parcel) => {
+              const editState = approvalEdits[parcel.id] || {
+                fare: String(parcel.fare ?? 75),
+                collectionDate: parcel.collectionDate || pickupDate,
+              };
+              const parsedFare = Number(editState.fare);
+              const validFare = Number.isFinite(parsedFare) && parsedFare >= 0 ? Math.round(parsedFare) : parcel.fare;
+
+              return (
               <div
                 key={parcel.id}
                 className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all"
@@ -2339,12 +2524,16 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       {parcel.id}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold">
-                      Pending Approval
+                      Pending
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 text-xs">
-                    <span>{parcel.fromCity} ➔ {parcel.toCity}</span>
-                    <span className="text-slate-400">•</span>
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <span className="inline-flex items-center gap-1">
+                      <span>{parcel.fromCity}</span>
+                      <ArrowRight className="w-3 h-3 text-[#EF8E01] shrink-0" />
+                      <span>{parcel.toCity}</span>
+                    </span>
+                    <span className="text-slate-400" aria-hidden="true">|</span>
                     <span>{parcel.deliverySlot}</span>
                   </div>
                 </div>
@@ -2384,56 +2573,105 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
-                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Manual Price</span>
+                    <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Manual Price (INR)</span>
                     <input
                       type="number"
-                      defaultValue={parcel.fare}
-                      className="w-full h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                      min={0}
+                      value={editState.fare}
+                      onChange={(e) =>
+                        setApprovalEdits((prev) => ({
+                          ...prev,
+                          [parcel.id]: {
+                            ...editState,
+                            fare: e.target.value,
+                          },
+                        }))
+                      }
+                      className="w-full h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="date"
-                    defaultValue={pickupDate}
-                    className="flex-1 h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
-                  />
-                  <button
-                    onClick={() => {
-                      const fareInput = 75; // Default fare
-                      handleApproveParcel(parcel.id, pickupDate, fareInput);
-                    }}
-                    disabled={approvingId === parcel.id}
-                    className="flex-1 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[38px]"
-                  >
-                    {approvingId === parcel.id ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Check className="w-3 h-3" />
-                    )}
-                    <span>Approve</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      const reason = window.prompt('Rejection reason:');
-                      if (reason) {
-                        handleRejectParcel(parcel.id, reason);
+                <div className="space-y-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="date"
+                      value={editState.collectionDate}
+                      onChange={(e) =>
+                        setApprovalEdits((prev) => ({
+                          ...prev,
+                          [parcel.id]: {
+                            ...editState,
+                            collectionDate: e.target.value,
+                          },
+                        }))
                       }
-                    }}
-                    disabled={rejectingId === parcel.id}
-                    className="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[38px] px-4"
-                  >
-                    {rejectingId === parcel.id ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <AlertTriangle className="w-3 h-3" />
-                    )}
-                    <span>Reject</span>
-                  </button>
+                      className="flex-1 h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                    />
+                    <button
+                      onClick={() => handleApproveParcel(parcel.id, editState.collectionDate, validFare)}
+                      disabled={approvingId === parcel.id}
+                      className="flex-1 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                    >
+                      {approvingId === parcel.id ? (
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Check className="w-3 h-3" />
+                      )}
+                      <span>Approve (₹{validFare})</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        setRejectingFormParcelId(rejectingFormParcelId === parcel.id ? null : parcel.id);
+                        setRejectionReasonInput('');
+                      }}
+                      disabled={rejectingId === parcel.id}
+                      className="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px] px-4"
+                    >
+                      {rejectingId === parcel.id ? (
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <AlertTriangle className="w-3 h-3" />
+                      )}
+                      <span>Reject</span>
+                    </button>
+                  </div>
+
+                  {rejectingFormParcelId === parcel.id && (
+                    <div className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50">
+                      <input
+                        type="text"
+                        value={rejectionReasonInput}
+                        onChange={(e) => setRejectionReasonInput(e.target.value)}
+                        placeholder="Enter rejection reason"
+                        className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={async () => {
+                            if (!rejectionReasonInput.trim()) return;
+                            await handleRejectParcel(parcel.id, rejectionReasonInput.trim());
+                            setRejectingFormParcelId(null);
+                            setRejectionReasonInput('');
+                          }}
+                          disabled={!rejectionReasonInput.trim() || rejectingId === parcel.id}
+                          className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50 min-h-[40px]"
+                        >
+                          Confirm Reject
+                        </button>
+                        <button
+                          onClick={() => setRejectingFormParcelId(null)}
+                          className="px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer min-h-[40px]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
         {activeTab === 'financial-ledger' && isVerifiedAdmin && (
@@ -2456,22 +2694,37 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   type="date"
                   value={financialReportDate}
                   onChange={(e) => {
-                    setFinancialReportDate(e.target.value);
-                    loadFinancialData();
+                    const nextDate = e.target.value;
+                    setFinancialReportDate(nextDate);
+                    loadFinancialData(nextDate, financialMonth);
                   }}
-                  className="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
                 />
                 <input
                   type="month"
                   value={financialMonth}
                   onChange={(e) => {
-                    setFinancialMonth(e.target.value);
-                    loadFinancialData();
+                    const nextMonth = e.target.value;
+                    setFinancialMonth(nextMonth);
+                    loadFinancialData(financialReportDate, nextMonth);
                   }}
-                  className="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD] ml-2"
+                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
                 />
               </div>
             </div>
+
+            {financialError && (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+                <span>{financialError}</span>
+                <button
+                  type="button"
+                  onClick={() => void loadFinancialData()}
+                  className="min-h-[44px] px-3.5 py-2 rounded-lg bg-amber-600 text-white font-semibold hover:bg-amber-700 transition-colors cursor-pointer shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             {financialLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
@@ -2484,7 +2737,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {dailyReport && (
               <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-900 dark:text-slate-100">Daily Collection — {dailyReport.date}</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">Daily Collection: {dailyReport.date}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">Asia/Kolkata</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -2519,7 +2772,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {monthlyReport && (
               <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-900 dark:text-slate-100">Monthly Summary — {monthlyReport.month}</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">Monthly Summary: {monthlyReport.month}</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
@@ -2536,7 +2789,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </div>
                   <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Pending</span>
-                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{monthlyReport.totalOutstanding}</span>
+                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{monthlyReport.totalOutstanding ?? monthlyReport.pendingReceiverPayments ?? 0}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs mt-2">
@@ -2595,34 +2848,113 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </p>
               </div>
               <button
-                onClick={() => {
-                  const name = window.prompt('Receiver name:');
-                  if (!name) return;
-                  const phone = window.prompt('Receiver phone:');
-                  if (!phone) return;
-                  const businessName = window.prompt('Business/shop name (optional):');
-                  const address = window.prompt('Delivery address:');
-                  if (!address) return;
-                  const location = window.prompt('Village/City:');
-                  if (!location) return;
-                  const pincode = window.prompt('PIN code (optional):');
-                  const notes = window.prompt('Notes (optional):');
-                  handleCreateSavedReceiver({
-                    receiverName: name,
-                    receiverPhone: phone,
-                    businessName: businessName || undefined,
-                    address,
-                    location,
-                    pincode: pincode || undefined,
-                    notes: notes || undefined,
-                  });
-                }}
+                onClick={() => setShowAddReceiverForm((prev) => !prev)}
                 className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Receiver</span>
+                <span>{showAddReceiverForm ? 'Close Form' : 'Add Receiver'}</span>
               </button>
             </div>
+
+            {showAddReceiverForm && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newReceiverForm.receiverName.trim() || !newReceiverForm.receiverPhone.trim() || !newReceiverForm.address.trim() || !newReceiverForm.location.trim()) {
+                    return;
+                  }
+                  await handleCreateSavedReceiver({
+                    receiverName: newReceiverForm.receiverName.trim(),
+                    receiverPhone: newReceiverForm.receiverPhone.trim(),
+                    businessName: newReceiverForm.businessName?.trim() || undefined,
+                    address: newReceiverForm.address.trim(),
+                    location: newReceiverForm.location.trim(),
+                    pincode: newReceiverForm.pincode?.trim() || undefined,
+                    notes: newReceiverForm.notes?.trim() || undefined,
+                  });
+                  setNewReceiverForm({
+                    receiverName: '',
+                    receiverPhone: '',
+                    businessName: '',
+                    address: '',
+                    location: '',
+                    pincode: '',
+                    notes: '',
+                  });
+                  setShowAddReceiverForm(false);
+                }}
+                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newReceiverForm.receiverName}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, receiverName: e.target.value }))}
+                  placeholder="Receiver full name *"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={newReceiverForm.receiverPhone}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, receiverPhone: e.target.value }))}
+                  placeholder="Receiver phone *"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={newReceiverForm.businessName || ''}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, businessName: e.target.value }))}
+                  placeholder="Business or shop name (optional)"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  required
+                  value={newReceiverForm.location}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, location: e.target.value }))}
+                  placeholder="Village / City *"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  required
+                  value={newReceiverForm.address}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, address: e.target.value }))}
+                  placeholder="Delivery address *"
+                  className="sm:col-span-2 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={newReceiverForm.pincode || ''}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, pincode: e.target.value }))}
+                  placeholder="PIN code (optional)"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={newReceiverForm.notes || ''}
+                  onChange={(e) => setNewReceiverForm((p) => ({ ...p, notes: e.target.value }))}
+                  placeholder="Notes (optional)"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <div className="sm:col-span-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddReceiverForm(false)}
+                    className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold cursor-pointer min-h-[44px]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer min-h-[44px]"
+                  >
+                    Save Receiver
+                  </button>
+                </div>
+              </form>
+            )}
 
             {contactsLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
@@ -2666,13 +2998,30 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       >
                         {r.receiverPhone}
                       </a>
-                      <button
-                        onClick={() => handleDeleteSavedReceiver(r.id)}
-                        className="p-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors"
-                        title="Delete receiver"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {confirmDeleteReceiverId === r.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleDeleteSavedReceiver(r.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer min-h-[36px]"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteReceiverId(null)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold cursor-pointer min-h-[36px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteReceiverId(r.id)}
+                          className="p-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                          title="Delete receiver"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2696,18 +3045,53 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </p>
               </div>
               <button
-                onClick={() => {
-                  const name = window.prompt('Category name:');
-                  if (!name) return;
-                  const description = window.prompt('Description (optional):');
-                  handleCreateBusinessCategory({ name, description: description || undefined, isActive: true });
-                }}
+                onClick={() => setShowAddCategoryForm((prev) => !prev)}
                 className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Category</span>
+                <span>{showAddCategoryForm ? 'Close Form' : 'Add Category'}</span>
               </button>
             </div>
+
+            {showAddCategoryForm && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newCategoryName.trim()) return;
+                  await handleCreateBusinessCategory({
+                    name: newCategoryName.trim(),
+                    description: newCategoryDescription.trim() || undefined,
+                    isActive: true,
+                  });
+                  setNewCategoryName('');
+                  setNewCategoryDescription('');
+                  setShowAddCategoryForm(false);
+                }}
+                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row gap-3"
+              >
+                <input
+                  type="text"
+                  required
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Category name *"
+                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <input
+                  type="text"
+                  value={newCategoryDescription}
+                  onChange={(e) => setNewCategoryDescription(e.target.value)}
+                  placeholder="Description (optional)"
+                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer min-h-[44px]"
+                >
+                  Create Category
+                </button>
+              </form>
+            )}
 
             {businessCategories.length === 0 ? (
               <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
@@ -2730,7 +3114,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
                         {c.name}
                       </span>
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      <span className={`ml-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                         c.isActive ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                       }`}>
                         {c.isActive ? 'Active' : 'Inactive'}
@@ -2743,34 +3127,54 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <button
-                        onClick={() => {
-                          const newActive = window.confirm(`Set "${c.name}" to ${!c.isActive ? 'active' : 'inactive'}?`);
-                          if (newActive !== undefined) {
-                            apiUpdateBusinessCategory(c.id, { isActive: newActive }).then(() => {
-                              toast.success(`Category ${newActive ? 'activated' : 'deactivated'}.`);
-                              loadContactsData();
-                            });
+                        onClick={async () => {
+                          const nextActive = !c.isActive;
+                          try {
+                            await apiUpdateBusinessCategory(c.id, { isActive: nextActive });
+                            toast.success(`Category ${nextActive ? 'activated' : 'deactivated'}.`);
+                            await loadContactsData();
+                          } catch (err: any) {
+                            toast.error(err?.message || 'Could not update category.');
                           }
                         }}
-                        className="p-1.5 rounded-xl text-[#0038BD] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer transition-colors"
+                        className="p-2 rounded-xl text-[#0038BD] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
                         title="Toggle active status"
                       >
                         {c.isActive ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
                       </button>
-                      <button
-                        onClick={() => {
-                          if (window.confirm(`Delete category "${c.name}"?`)) {
-                            apiDeleteBusinessCategory(c.id).then(() => {
-                              toast.success('Category deleted.');
-                              loadContactsData();
-                            });
-                          }
-                        }}
-                        className="p-1.5 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors"
-                        title="Delete category"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {confirmDeleteCategoryId === c.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={async () => {
+                              try {
+                                await apiDeleteBusinessCategory(c.id);
+                                setConfirmDeleteCategoryId(null);
+                                toast.success('Category deleted.');
+                                await loadContactsData();
+                              } catch (err: any) {
+                                toast.error(err?.message || 'Could not delete category.');
+                              }
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer min-h-[36px]"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteCategoryId(null)}
+                            className="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-bold cursor-pointer min-h-[36px]"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmDeleteCategoryId(c.id)}
+                          className="p-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                          title="Delete category"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2782,9 +3186,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span>Fleet: Mahindra Maxximo MH21 V 6370</span>
-            <span>•</span>
-            <span>Morning Route: Jalna (4:00 - 5:00 AM) ➔ Partur (6:00 - 6:30 AM)</span>
-            <span>•</span>
+            <span aria-hidden="true">|</span>
+            <span className="inline-flex items-center gap-1">
+              <span>Morning Route: Jalna (4:00 - 5:00 AM)</span>
+              <ArrowRight className="w-3 h-3 shrink-0" />
+              <span>Partur (6:00 - 6:30 AM)</span>
+            </span>
+            <span aria-hidden="true">|</span>
             <span className="text-emerald-700 dark:text-emerald-400 font-bold">Doorstep Delivery: 6:30 - 8:30 AM</span>
           </div>
 

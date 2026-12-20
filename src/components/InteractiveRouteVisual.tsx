@@ -42,7 +42,7 @@ export const InteractiveRouteVisual: React.FC<InteractiveRouteVisualProps> = ({ 
             </span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5 flex items-center gap-2">
-            <span>{isJalnaOrigin ? 'Jalna City ➔ Viregaon ➔ Watur ➔ Partur' : 'Partur ➔ Watur ➔ Viregaon ➔ Jalna City'}</span>
+            <span>{isJalnaOrigin ? 'Jalna City to Viregaon to Watur to Partur' : 'Partur to Watur to Viregaon to Jalna City'}</span>
           </h3>
         </div>
 
@@ -159,7 +159,7 @@ export const InteractiveRouteVisual: React.FC<InteractiveRouteVisualProps> = ({ 
               <span className="font-bold text-slate-900">Run 1: Morning Run</span>
               <span className="text-[10px] font-bold text-[#0038BD] bg-blue-50 px-1.5 py-0.2 rounded border border-blue-200">10:30 AM</span>
             </div>
-            <p className="text-slate-500 mt-0.5">Jalna ➔ Viregaon ➔ Watur ➔ Partur</p>
+            <p className="text-slate-500 mt-0.5">Jalna to Viregaon to Watur to Partur</p>
           </div>
         </div>
 
@@ -172,7 +172,7 @@ export const InteractiveRouteVisual: React.FC<InteractiveRouteVisualProps> = ({ 
               <span className="font-bold text-slate-900">Run 2: Afternoon Run</span>
               <span className="text-[10px] font-bold text-amber-800 bg-orange-50 px-1.5 py-0.2 rounded border border-orange-200">03:30 PM</span>
             </div>
-            <p className="text-slate-500 mt-0.5">Jalna ➔ Viregaon ➔ Watur ➔ Partur</p>
+            <p className="text-slate-500 mt-0.5">Jalna to Viregaon to Watur to Partur</p>
           </div>
         </div>
       </div>

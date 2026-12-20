@@ -49,18 +49,25 @@ service cloud.firestore {
       );
     }
 
+    function isBusinessAccount() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType == 'business';
+    }
+
     function isSenderOrReceiver(parcel) {
       return isSignedIn() && (
         parcel.userId == request.auth.uid ||
-        (request.auth.token.email_verified == true && 'senderEmail' in parcel && parcel.senderEmail == request.auth.token.email) ||
-        (request.auth.token.email_verified == true && 'receiverEmail' in parcel && parcel.receiverEmail == request.auth.token.email)
+        (request.auth.token.email_verified == true && 'senderEmail' in parcel && parcel.senderEmail is string && parcel.senderEmail.lower() == request.auth.token.email.lower()) ||
+        (request.auth.token.email_verified == true && 'receiverEmail' in parcel && parcel.receiverEmail is string && parcel.receiverEmail.lower() == request.auth.token.email.lower())
       );
     }
 
     function isValidUser(data) {
       return data.keys().hasOnly([
-          'id', 'name', 'email', 'phone', 'businessName',
-          'city', 'defaultAddress', 'role', 'avatarUrl', 'createdAt'
+          'id', 'name', 'email', 'phone', 'businessName', 'businessAddress',
+          'city', 'defaultAddress', 'role', 'accountType', 'accountStatus',
+          'businessCategory', 'avatarUrl', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasAll(['id', 'name', 'role', 'createdAt']) &&
         isValidId(data.id) &&
@@ -69,9 +76,14 @@ service cloud.firestore {
         (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
         (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 200)) &&
+        (!('businessAddress' in data) || (data.businessAddress is string && data.businessAddress.size() <= 500)) &&
         (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
         (!('defaultAddress' in data) || (data.defaultAddress is string && data.defaultAddress.size() <= 500)) &&
+        (!('accountType' in data) || data.accountType in ['personal', 'business']) &&
+        (!('accountStatus' in data) || data.accountStatus in ['active', 'inactive', 'suspended']) &&
+        (!('businessCategory' in data) || (data.businessCategory is string && data.businessCategory.size() <= 100)) &&
         (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1000)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40)) &&
         data.role in ['customer', 'admin', 'team'];
     }
 
@@ -81,8 +93,9 @@ service cloud.firestore {
           'pickupAddress', 'fromLocationId', 'fromCity', 'toLocationId', 'toCity',
           'receiverName', 'receiverPhone', 'receiverEmail', 'deliveryAddress',
           'parcelType', 'weightCategory', 'notes', 'fare', 'paymentMode',
-          'paymentStatus', 'status', 'createdAt', 'scheduledDeliveryDate',
-          'deliverySlot', 'history'
+          'paymentStatus', 'status', 'collectionDate', 'collectionStatus',
+          'collectedBy', 'collectedAt', 'createdAt', 'updatedAt',
+          'scheduledDeliveryDate', 'deliverySlot', 'history'
         ]) &&
         data.keys().hasAll([
           'id', 'userId', 'senderName', 'senderPhone', 'pickupAddress',
@@ -118,6 +131,11 @@ service cloud.firestore {
           'pickup_scheduled', 'picked_up', 'in_transit',
           'arrived_partur', 'out_for_delivery', 'delivered'
         ] &&
+        (!('collectionDate' in data) || (data.collectionDate is string && data.collectionDate.size() <= 40)) &&
+        (!('collectionStatus' in data) || data.collectionStatus in ['pending', 'collected', 'failed', 'rescheduled']) &&
+        (!('collectedBy' in data) || (data.collectedBy is string && data.collectedBy.size() <= 128)) &&
+        (!('collectedAt' in data) || (data.collectedAt is string && data.collectedAt.size() <= 40)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40)) &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
         data.scheduledDeliveryDate is string && data.scheduledDeliveryDate.size() <= 40 &&
         data.deliverySlot is string && data.deliverySlot.size() <= 120 &&
@@ -158,6 +176,94 @@ service cloud.firestore {
         data.history is list && data.history.size() >= 1 && data.history.size() <= 100 && data.history[0] is map;
     }
 
+    function isValidBusinessCategory(data) {
+      return data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'name', 'slug', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        data.isActive is bool &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidSavedReceiver(data) {
+      return data.keys().hasOnly([
+          'id', 'businessUid', 'receiverName', 'receiverPhone', 'businessName',
+          'address', 'location', 'pincode', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'businessUid', 'receiverName', 'receiverPhone',
+          'address', 'location', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessUid) &&
+        data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 120 &&
+        data.receiverPhone is string && data.receiverPhone.size() >= 1 && data.receiverPhone.size() <= 30 &&
+        (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 200)) &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 500 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 100 &&
+        (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 20)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidFinancialTransaction(data) {
+      return data.keys().hasOnly([
+          'id', 'trackingId', 'senderName', 'senderBusiness', 'receiverName',
+          'receiverPhone', 'charge', 'amountReceived', 'outstanding',
+          'paymentStatus', 'deliveryStatus', 'paymentMethod', 'paymentTimestamp',
+          'collectedBy', 'transactionRef', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'trackingId', 'senderName', 'receiverName', 'receiverPhone',
+          'charge', 'amountReceived', 'outstanding', 'paymentStatus',
+          'deliveryStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.trackingId is string && data.trackingId.size() >= 1 && data.trackingId.size() <= 40 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+        (!('senderBusiness' in data) || (data.senderBusiness is string && data.senderBusiness.size() <= 200)) &&
+        data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 120 &&
+        data.receiverPhone is string && data.receiverPhone.size() <= 30 &&
+        data.charge is number && data.charge >= 0 && data.charge <= 500000 &&
+        data.amountReceived is number && data.amountReceived >= 0 && data.amountReceived <= 500000 &&
+        data.outstanding is number && data.outstanding >= 0 && data.outstanding <= 500000 &&
+        data.paymentStatus in ['unpaid', 'partially_paid', 'paid'] &&
+        data.deliveryStatus in ['pending', 'collected', 'in_transit', 'delivered'] &&
+        (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'upi']) &&
+        (!('paymentTimestamp' in data) || (data.paymentTimestamp is string && data.paymentTimestamp.size() <= 40)) &&
+        (!('collectedBy' in data) || (data.collectedBy is string && data.collectedBy.size() <= 120)) &&
+        (!('transactionRef' in data) || (data.transactionRef is string && data.transactionRef.size() <= 200)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidFinancialCorrection(data) {
+      return data.keys().hasOnly([
+          'id', 'transactionId', 'trackingId', 'fieldName', 'oldValue',
+          'newValue', 'correctedBy', 'correctionReason', 'createdAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'transactionId', 'trackingId', 'fieldName', 'correctedBy', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.transactionId) &&
+        data.trackingId is string && data.trackingId.size() >= 1 && data.trackingId.size() <= 40 &&
+        data.fieldName is string && data.fieldName.size() >= 1 && data.fieldName.size() <= 64 &&
+        (!('oldValue' in data) || (data.oldValue is string && data.oldValue.size() <= 500)) &&
+        (!('newValue' in data) || (data.newValue is string && data.newValue.size() <= 500)) &&
+        data.correctedBy is string && data.correctedBy.size() >= 1 && data.correctedBy.size() <= 128 &&
+        (!('correctionReason' in data) || (data.correctionReason is string && data.correctionReason.size() <= 500)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
     // Connection test document (authenticated read only; client writes forbidden)
     match /test/{docId} {
       allow get: if isValidId(docId) && isSignedIn();
@@ -165,7 +271,7 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Users collection: PII isolated to owner or admin; clients only initialize customer role and cannot alter roles
+    // Users collection: PII isolated to owner or admin; clients cannot self-escalate role or accountStatus
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isAdmin();
@@ -174,7 +280,7 @@ service cloud.firestore {
         isOwner(userId) &&
         isValidUser(incoming()) &&
         incoming().id == userId &&
-        incoming().role == 'customer';
+        (incoming().role == 'customer' || (isVerifiedAdminEmail() && incoming().role == 'admin'));
       allow update: if isSignedIn() &&
         isValidId(userId) &&
         isValidUser(incoming()) &&
@@ -182,13 +288,17 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt && (
           (isOwner(userId) &&
            incoming().diff(existing()).affectedKeys().hasOnly([
-             'name', 'email', 'phone', 'businessName', 'city', 'defaultAddress', 'avatarUrl'
+             'name', 'email', 'phone', 'businessName', 'businessAddress',
+             'city', 'defaultAddress', 'accountType', 'businessCategory',
+             'avatarUrl', 'role', 'updatedAt'
            ]) &&
-           incoming().role == existing().role) ||
+           (incoming().role == existing().role || (isVerifiedAdminEmail() && incoming().role == 'admin'))) ||
           (isAdmin() &&
            userId != request.auth.uid &&
            incoming().diff(existing()).affectedKeys().hasOnly([
-             'name', 'email', 'phone', 'businessName', 'city', 'defaultAddress', 'avatarUrl', 'role'
+             'name', 'email', 'phone', 'businessName', 'businessAddress',
+             'city', 'defaultAddress', 'accountType', 'accountStatus',
+             'businessCategory', 'avatarUrl', 'role', 'updatedAt'
            ]))
         );
       allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
@@ -199,8 +309,8 @@ service cloud.firestore {
       allow get: if isValidId(parcelId) && isSignedIn() && (isStaff() || isSenderOrReceiver(existing()));
       allow list: if isSignedIn() && (
         existing().userId == request.auth.uid ||
-        (request.auth.token.email_verified == true && 'senderEmail' in existing() && existing().senderEmail == request.auth.token.email) ||
-        (request.auth.token.email_verified == true && 'receiverEmail' in existing() && existing().receiverEmail == request.auth.token.email) ||
+        (request.auth.token.email_verified == true && 'senderEmail' in existing() && existing().senderEmail is string && existing().senderEmail.lower() == request.auth.token.email.lower()) ||
+        (request.auth.token.email_verified == true && 'receiverEmail' in existing() && existing().receiverEmail is string && existing().receiverEmail.lower() == request.auth.token.email.lower()) ||
         isStaff()
       );
       allow create: if isValidId(parcelId) &&
@@ -216,8 +326,10 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().history.size() >= existing().history.size() && (
-          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'history']) ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'paymentStatus', 'fare', 'collectionDate', 'collectionStatus',
+            'collectedBy', 'collectedAt', 'updatedAt', 'history'
+          ]) ||
           isAdmin()
         );
       allow delete: if isValidId(parcelId) && isAdmin();
@@ -238,8 +350,72 @@ service cloud.firestore {
         isValidTrackingSummary(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
-        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'history']) || isAdmin());
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'fare', 'history']) || isAdmin());
       allow delete: if isValidId(trackingId) && isAdmin();
+    }
+
+    // Business categories: active categories readable by signed-in users, managed exclusively by admins
+    match /business_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && isSignedIn() && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidBusinessCategory(incoming()) &&
+        incoming().id == categoryId;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidBusinessCategory(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Saved receivers: isolated per business account UID (or admin)
+    match /saved_receivers/{receiverId} {
+      allow get: if isValidId(receiverId) && isSignedIn() && (existing().businessUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().businessUid == request.auth.uid || isAdmin());
+      allow create: if isValidId(receiverId) &&
+        (isBusinessAccount() || isAdmin()) &&
+        isValidSavedReceiver(incoming()) &&
+        incoming().id == receiverId &&
+        incoming().businessUid == request.auth.uid;
+      allow update: if isValidId(receiverId) &&
+        isSignedIn() &&
+        (existing().businessUid == request.auth.uid || isAdmin()) &&
+        isValidSavedReceiver(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().businessUid == existing().businessUid &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(receiverId) && isSignedIn() && (existing().businessUid == request.auth.uid || isAdmin());
+    }
+
+    // Financial transactions & immutable corrections audit trail: staff read/write, admin delete
+    match /financial_transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isValidId(transactionId) &&
+        isStaff() &&
+        isValidFinancialTransaction(incoming()) &&
+        incoming().id == transactionId;
+      allow update: if isValidId(transactionId) &&
+        isStaff() &&
+        isValidFinancialTransaction(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(transactionId) && isAdmin();
+
+      match /corrections/{correctionId} {
+        allow get: if isValidId(transactionId) && isValidId(correctionId) && isStaff();
+        allow list: if isValidId(transactionId) && isStaff();
+        allow create: if isValidId(transactionId) &&
+          isValidId(correctionId) &&
+          isStaff() &&
+          isValidFinancialCorrection(incoming()) &&
+          incoming().id == correctionId &&
+          incoming().transactionId == transactionId;
+        allow update, delete: if false;
+      }
     }
   }
 }

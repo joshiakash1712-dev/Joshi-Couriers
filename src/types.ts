@@ -108,6 +108,10 @@ export interface ParcelItem {
   paymentMode: 'cash_on_delivery' | 'upi_on_delivery';
   paymentStatus: 'pending' | 'collected';
   status: ParcelStatus;
+  collectionDate?: string;
+  collectionStatus?: 'pending' | 'collected' | 'failed' | 'rescheduled';
+  collectedBy?: string;
+  collectedAt?: string;
   createdAt: string;
   scheduledDeliveryDate: string;
   deliverySlot: string; // e.g. "Tomorrow 6:30-8:30 AM"
@@ -186,7 +190,7 @@ export interface ToastOptions {
 }
 
 export interface BusinessCategory {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   description?: string;
@@ -202,7 +206,7 @@ export interface NewBusinessCategoryInput {
 }
 
 export interface SavedReceiver {
-  id: number;
+  id: string;
   businessUid: string;
   receiverName: string;
   receiverPhone: string;
@@ -226,7 +230,7 @@ export interface NewSavedReceiverInput {
 }
 
 export interface FinancialTransaction {
-  id: number;
+  id: string;
   trackingId: string;
   senderName: string;
   senderBusiness?: string;
@@ -262,7 +266,7 @@ export interface NewFinancialTransactionInput {
 }
 
 export interface Expense {
-  id: number;
+  id: string;
   category: string;
   description: string;
   amount: number;
@@ -297,6 +301,7 @@ export interface MonthlyReport {
   deliveredParcels: number;
   totalCharges: number;
   totalReceived: number;
+  totalOutstanding: number;
   pendingReceiverPayments: number;
   cashCollection: number;
   upiCollection: number;
@@ -324,9 +329,10 @@ export interface ReceiverReport {
     senderBusiness?: string;
     charge: number;
     paymentStatus: 'unpaid' | 'partially_paid' | 'paid';
+    deliveryStatus?: 'pending' | 'collected' | 'in_transit' | 'delivered';
     amountReceived: number;
     outstanding: number;
-    status: ParcelStatus;
+    status: string;
     createdAt: string;
   }>;
   totalCharges: number;

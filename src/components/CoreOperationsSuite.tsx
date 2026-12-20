@@ -51,11 +51,11 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
     steps: { title: string; location: string; time: string; done: boolean; current?: boolean }[];
   }> = {
     'JC-7041': {
-      route: 'Jalna ➔ Watur ➔ Partur',
+      route: 'Jalna to Watur to Partur',
       sender: 'Khandelwal Medicals, Jalna',
       receiver: 'Deshmukh Clinic, Partur Market',
       item: 'Urgent Diagnostic Samples & Pharma Pack',
-      status: 'Out for Doorstep Delivery in Partur',
+      status: 'Picked up for Delivery in Partur',
       progressPercent: 85,
       steps: [
         { title: 'Doorstep Pickup Completed', location: 'Station Road Hub, Jalna', time: '09:45 AM', done: true },
@@ -65,7 +65,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
       ],
     },
     'JC-8820': {
-      route: 'Partur ➔ Jalna',
+      route: 'Partur to Jalna',
       sender: 'Shri Balaji Sarees, Partur',
       receiver: 'Anand Matching Center, Jalna',
       item: 'Cloth & Saree Wholesale Sample Bundle (4.2 kg)',
@@ -78,7 +78,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
       ],
     },
     'JC-1099': {
-      route: 'Jalna ➔ Watur Phata',
+      route: 'Jalna to Watur Phata',
       sender: 'Mahavir Auto Spares, MIDC Jalna',
       receiver: 'Kisan Agro Center, Watur Phata',
       item: 'Tractor Hydraulic Pump Spare (8.5 kg)',
@@ -220,7 +220,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
                         Morning Express Run (10:30 AM Dispatch)
                       </h3>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Jalna ➔ Sindhi Kalegaon ➔ Viregaon ➔ Watur ➔ Partur
+                        Jalna to Sindhi Kalegaon to Viregaon to Watur to Partur
                       </p>
                     </div>
                   </div>
@@ -279,7 +279,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
                         Afternoon Commercial Run (03:30 PM Dispatch)
                       </h3>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Covers Jalna MIDC ➔ Viregaon ➔ Watur Phata ➔ Partur
+                        Covers Jalna MIDC to Viregaon to Watur Phata to Partur
                       </p>
                     </div>
                   </div>
@@ -323,7 +323,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
               <div className="bg-slate-800/40 rounded-2xl p-4 sm:p-5 border border-slate-700/60 text-xs text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-slate-300">
                   <MapPin className="w-4 h-4 text-[#EF8E01] shrink-0" />
-                  <span><strong>Return Direction (Partur ➔ Jalna):</strong> Daily dispatches at <strong>12:30 PM</strong> and <strong>05:30 PM</strong>.</span>
+                  <span><strong>Return Direction (Partur to Jalna):</strong> Daily dispatches at <strong>12:30 PM</strong> and <strong>05:30 PM</strong>.</span>
                 </div>
                 <span className="text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-1 rounded">Daily Bidirectional</span>
               </div>
@@ -343,7 +343,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/60">
                   <span className="text-[11px] text-slate-400 block">Total Corridor Span</span>
                   <span className="text-xl font-extrabold text-white">50 Kilometers</span>
-                  <span className="text-xs text-slate-500 block mt-0.5">Jalna ➔ Viregaon ➔ Watur ➔ Partur</span>
+                  <span className="text-xs text-slate-500 block mt-0.5">Jalna to Viregaon to Watur to Partur</span>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-700/60">
@@ -485,7 +485,7 @@ export const CoreOperationsSuite: React.FC<CoreOperationsSuiteProps> = ({ onOpen
 
               <div>
                 <span className="text-xs text-blue-200 block">
-                  Estimated Fare ({fromLoc.name} ➔ {toLoc.name})
+                  Estimated Fare ({fromLoc.name} to {toLoc.name})
                 </span>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-4xl sm:text-5xl font-black text-white">

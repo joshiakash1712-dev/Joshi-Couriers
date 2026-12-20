@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, MapPin, Truck, Wallet, MessageSquare, ArrowUpRight, Check, Sparkles } from 'lucide-react';
+import { ChevronDown, MapPin, Truck, Wallet, MessageSquare, ArrowUpRight, ArrowRight, ArrowRightLeft, Check, Sparkles } from 'lucide-react';
 import { ServiceOffer } from '../types';
 
 interface WhatWeOfferListProps {
@@ -136,8 +136,9 @@ export const WhatWeOfferList: React.FC<WhatWeOfferListProps> = ({ onOpenBooking 
                       <span className="text-lg sm:text-xl font-bold text-slate-900 shrink-0">
                         {offer.title}
                       </span>
-                      <span className="text-sm text-slate-600 font-normal truncate hidden sm:inline-block">
-                        → &nbsp; {offer.shortDesc}
+                      <span className="text-sm text-slate-600 font-normal truncate hidden sm:inline-flex sm:items-center sm:gap-1.5">
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span>{offer.shortDesc}</span>
                       </span>
                     </div>
                   </div>
@@ -182,7 +183,11 @@ export const WhatWeOfferList: React.FC<WhatWeOfferListProps> = ({ onOpenBooking 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                       <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                         <span className="w-2 h-2 rounded-full bg-[#EF8E01]" />
-                        <span>Jalna ↔ Partur Daily Service</span>
+                        <span className="inline-flex items-center gap-1">
+                          <span>Jalna</span>
+                          <ArrowRightLeft className="w-3 h-3 text-[#EF8E01] shrink-0" />
+                          <span>Partur Daily Service</span>
+                        </span>
                       </div>
 
                       {offer.id === '01' || offer.id === '02' ? (
