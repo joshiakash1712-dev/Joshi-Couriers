@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { gsap, useGSAP } from '../lib/gsap';
 import heroCorridorImage from '../assets/images/hero_maxximo_final_1797803683036.jpg';
@@ -31,8 +31,250 @@ const HERO_FACTS = [
   },
 ];
 
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp(t, 0, 1);
+
+function computeScrimAlpha(
+  hx: number,
+  hy: number,
+  width: number,
+  height: number
+): number {
+  const isDesktop = width >= 1024;
+  let alpha = 0;
+
+  if (isDesktop) {
+    // Matches hidden lg:block left-to-right scrim
+    const xr = width > 0 ? hx / width : 0;
+    let leftAlpha = 0;
+    if (xr <= 0.35) leftAlpha = lerp(0.92, 0.78, xr / 0.35);
+    else if (xr <= 0.5) leftAlpha = lerp(0.78, 0.22, (xr - 0.35) / 0.15);
+    else if (xr <= 0.6) leftAlpha = lerp(0.22, 0, (xr - 0.5) / 0.1);
+    alpha = 1 - (1 - alpha) * (1 - leftAlpha);
+
+    // Matches hidden lg:block bottom scrim
+    const yFromBottom = height > 0 ? (height - hy) / height : 1;
+    let bottomAlpha = 0;
+    if (yFromBottom <= 0.15) bottomAlpha = lerp(0.84, 0.38, yFromBottom / 0.15);
+    else if (yFromBottom <= 0.26)
+      bottomAlpha = lerp(0.38, 0, (yFromBottom - 0.15) / 0.11);
+    alpha = 1 - (1 - alpha) * (1 - bottomAlpha);
+  } else {
+    // Matches lg:hidden top-to-bottom scrim
+    const yr = height > 0 ? hy / height : 0;
+    let mobileAlpha = 0;
+    if (yr <= 0.52) mobileAlpha = lerp(0.88, 0.62, yr / 0.52);
+    else if (yr <= 0.76) mobileAlpha = lerp(0.62, 0.12, (yr - 0.52) / 0.24);
+    else mobileAlpha = lerp(0.12, 0.82, (yr - 0.76) / 0.24);
+    alpha = 1 - (1 - alpha) * (1 - mobileAlpha);
+  }
+
+  // Matches top h-16 (64px) header edge fade
+  if (hy <= 64) {
+    const topAlpha = lerp(0.4, 0, hy / 64);
+    alpha = 1 - (1 - alpha) * (1 - topAlpha);
+  }
+
+  return clamp(alpha, 0, 1);
+}
+
+function buildLetterShadow(luminance: number, isLightGoldText: boolean): string {
+  // Ramp smoothly: minimal shadow over dark asphalt/scrim, crisp contour shadow over bright white van/sun
+  const threshold = isLightGoldText ? 0.12 : 0.14;
+  const span = isLightGoldText ? 0.48 : 0.5;
+  const t = clamp((luminance - threshold) / span, 0, 1);
+  // Ease-out curve so mid-bright areas like windows already get crisp separation
+  const strength = Math.pow(t, 0.72);
+
+  if (strength < 0.06) {
+    return '0 1px 2px rgba(4, 8, 18, 0.22)';
+  }
+
+  const crispEdge = +(0.25 + strength * 0.74).toFixed(2);
+  const tightDrop = +(0.28 + strength * 0.68).toFixed(2);
+  const contourHalo = +(strength * 0.88).toFixed(2);
+  const softLift = +(strength * 0.62).toFixed(2);
+
+  const layers = [
+    `0 0 1.5px rgba(2, 6, 16, ${crispEdge})`,
+    `0 1px 3px rgba(2, 6, 16, ${tightDrop})`,
+    `0 2px 7px rgba(2, 6, 16, ${contourHalo})`,
+    `0 0 14px rgba(2, 6, 16, ${softLift})`,
+  ];
+
+  // Extra tight letter definition when overlapping bright white van paint / sunlit glass
+  if (strength > 0.52) {
+    const deepEdge = +((strength - 0.52) * 1.9).toFixed(2);
+    layers.unshift(`0 0 1px rgba(0, 0, 0, ${clamp(deepEdge, 0, 0.96)})`);
+    layers.push(`0 3px 18px rgba(2, 6, 16, ${clamp(strength * 0.55, 0, 0.55)})`);
+  }
+
+  return layers.join(', ');
+}
+
+interface AdaptiveWordsProps {
+  text: string;
+  tone?: 'white' | 'gold';
+}
+
+const AdaptiveWords: React.FC<AdaptiveWordsProps> = ({ text, tone = 'white' }) => {
+  const words = text.split(' ');
+  return (
+    <>
+      {words.map((word, index) => (
+        <React.Fragment key={`${word}-${index}`}>
+          <span
+            data-adaptive-word={tone}
+            className="transition-[text-shadow] duration-200"
+            style={{ textShadow: '0 1px 3px rgba(2, 6, 16, 0.45)' }}
+          >
+            {word}
+          </span>
+          {index < words.length - 1 ? ' ' : null}
+        </React.Fragment>
+      ))}
+    </>
+  );
+};
+
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
   const heroRef = useRef<HTMLElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const updateWordShadows = useCallback(() => {
+    const heroEl = heroRef.current;
+    const imgEl = imgRef.current;
+    if (!heroEl || !imgEl || !imgEl.complete || imgEl.naturalWidth === 0) return;
+
+    const heroRect = heroEl.getBoundingClientRect();
+    if (heroRect.width === 0 || heroRect.height === 0) return;
+
+    if (!canvasRef.current) {
+      canvasRef.current = document.createElement('canvas');
+    }
+    const canvas = canvasRef.current;
+    const sampleMaxW = 320;
+    const sampleScale = Math.min(1, sampleMaxW / imgEl.naturalWidth);
+    const sw = Math.max(1, Math.round(imgEl.naturalWidth * sampleScale));
+    const sh = Math.max(1, Math.round(imgEl.naturalHeight * sampleScale));
+
+    if (canvas.width !== sw || canvas.height !== sh) {
+      canvas.width = sw;
+      canvas.height = sh;
+    }
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    let imageData: Uint8ClampedArray;
+    try {
+      ctx.drawImage(imgEl, 0, 0, sw, sh);
+      imageData = ctx.getImageData(0, 0, sw, sh).data;
+    } catch {
+      return;
+    }
+
+    // Replicate object-cover + object-[70%_62%] crop transform
+    const natW = imgEl.naturalWidth;
+    const natH = imgEl.naturalHeight;
+    const coverScale = Math.max(heroRect.width / natW, heroRect.height / natH);
+    const drawW = natW * coverScale;
+    const drawH = natH * coverScale;
+    const offsetX = (heroRect.width - drawW) * 0.7;
+    const offsetY = (heroRect.height - drawH) * 0.62;
+
+    // Scrim RGB (#040812)
+    const scrimR = 4 / 255;
+    const scrimG = 8 / 255;
+    const scrimB = 18 / 255;
+
+    const sampleLuminance = (hx: number, hy: number): number => {
+      const ix = (hx - offsetX) / coverScale;
+      const iy = (hy - offsetY) / coverScale;
+      const px = clamp(Math.round(ix * sampleScale), 0, sw - 1);
+      const py = clamp(Math.round(iy * sampleScale), 0, sh - 1);
+      const idx = (py * sw + px) * 4;
+
+      const rImg = imageData[idx] / 255;
+      const gImg = imageData[idx + 1] / 255;
+      const bImg = imageData[idx + 2] / 255;
+
+      const a = computeScrimAlpha(hx, hy, heroRect.width, heroRect.height);
+      const r = rImg * (1 - a) + scrimR * a;
+      const g = gImg * (1 - a) + scrimG * a;
+      const b = bImg * (1 - a) + scrimB * a;
+
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    const wordNodes = heroEl.querySelectorAll<HTMLElement>('[data-adaptive-word]');
+    wordNodes.forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const x0 = rect.left - heroRect.left;
+      const y0 = rect.top - heroRect.top;
+      const x1 = x0 + rect.width;
+      const y1 = y0 + rect.height;
+
+      const samples: number[] = [];
+      const xSteps = 4;
+      const ySteps = 3;
+      for (let yi = 0; yi < ySteps; yi++) {
+        const hy = y0 + (y1 - y0) * (yi / (ySteps - 1));
+        for (let xi = 0; xi < xSteps; xi++) {
+          const hx = x0 + (x1 - x0) * (xi / (xSteps - 1));
+          samples.push(sampleLuminance(hx, hy));
+        }
+      }
+
+      samples.sort((a, b) => a - b);
+      const avg = samples.reduce((sum, val) => sum + val, 0) / samples.length;
+      const peak = samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.85))];
+      const effectiveLuminance = 0.4 * avg + 0.6 * peak;
+
+      const isGold = node.dataset.adaptiveWord === 'gold';
+      node.style.textShadow = buildLetterShadow(effectiveLuminance, isGold);
+    });
+  }, []);
+
+  const scheduleUpdate = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+    }
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      updateWordShadows();
+    });
+  }, [updateWordShadows]);
+
+  useEffect(() => {
+    scheduleUpdate();
+
+    const heroEl = heroRef.current;
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && heroEl
+        ? new ResizeObserver(() => scheduleUpdate())
+        : null;
+    if (resizeObserver && heroEl) {
+      resizeObserver.observe(heroEl);
+    }
+
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => scheduleUpdate()).catch(() => {});
+    }
+
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, [scheduleUpdate]);
 
   useGSAP(
     () => {
@@ -44,6 +286,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           duration: 0.55,
           ease: 'power3.out',
           clearProps: 'transform',
+          onComplete: scheduleUpdate,
         });
       });
     },
@@ -59,10 +302,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       {/* Full-bleed dawn corridor photograph: background is softly dimmed in-image while the van stays sharp and vivid */}
       <div className="absolute inset-0 bg-[#040812]" aria-hidden="true">
         <img
+          ref={imgRef}
           src={heroCorridorImage}
           alt="Joshi Couriers white Mahindra Maxximo minivan driving from Jalna to Partur at sunrise"
           referrerPolicy="no-referrer"
           loading="eager"
+          onLoad={scheduleUpdate}
           className="w-full h-full object-cover object-[70%_62%] opacity-100"
         />
         {/* Left-edge text contrast scrim that clears completely before the van */}
@@ -79,26 +324,31 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 lg:pb-20">
         <div className="max-w-2xl">
           <p className="jc-hero-rise text-sm font-semibold text-sky-200 tracking-wide mb-5">
-            Direct Jalna to Partur courier · {CORRIDOR_FACTS.highway} · {CORRIDOR_FACTS.distanceKm} km · {CORRIDOR_FACTS.stopsCount} stops
+            <AdaptiveWords
+              text={`Direct Jalna to Partur courier · ${CORRIDOR_FACTS.highway} · ${CORRIDOR_FACTS.distanceKm} km · ${CORRIDOR_FACTS.stopsCount} stops`}
+            />
           </p>
 
-          <h1 className="jc-hero-rise font-display text-[clamp(2.45rem,5.4vw,4.3rem)] font-extrabold tracking-[-0.03em] leading-[1.05] text-white text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">
-            Jalna to Partur.
+          <h1 className="jc-hero-rise font-display text-[clamp(2.45rem,5.4vw,4.3rem)] font-extrabold tracking-[-0.03em] leading-[1.05] text-white text-balance">
+            <AdaptiveWords text="Jalna to Partur." />
             <br />
-            <span className="text-[#FCD34D]">Delivered before markets open.</span>
+            <span className="text-[#FCD34D]">
+              <AdaptiveWords text="Delivered before markets open." tone="gold" />
+            </span>
           </h1>
 
           <p className="jc-hero-rise mt-6 text-base sm:text-lg text-slate-100 leading-relaxed max-w-[56ch]">
-            Confirm bookings in Jalna{' '}
+            <AdaptiveWords text="Confirm bookings in Jalna" />{' '}
             <strong className="font-bold text-white">
-              {CORRIDOR_FACTS.bookingCutoff.toLowerCase()}
+              <AdaptiveWords text={CORRIDOR_FACTS.bookingCutoff.toLowerCase()} />
             </strong>{' '}
-            for next-morning handover between{' '}
+            <AdaptiveWords text="for next-morning handover between" />{' '}
             <strong className="font-bold text-white tabular-nums">
-              {CORRIDOR_FACTS.deliveryWindow}
+              <AdaptiveWords text={CORRIDOR_FACTS.deliveryWindow} />
             </strong>
-            . Built for retail shops, pharmacies, auto spares, and parcels up to{' '}
-            {CORRIDOR_FACTS.maxWeightKg} kg per piece.
+            <AdaptiveWords
+              text={`. Built for retail shops, pharmacies, auto spares, and parcels up to ${CORRIDOR_FACTS.maxWeightKg} kg per piece.`}
+            />
           </p>
 
           <div className="jc-hero-rise mt-9 space-y-3.5">
@@ -117,13 +367,15 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
                 href="#pricing"
                 className="min-h-[44px] inline-flex items-center gap-1.5 text-sm sm:text-base font-semibold text-white hover:text-[#FCD34D] underline decoration-white/60 underline-offset-4 hover:decoration-[#FCD34D] transition-colors whitespace-nowrap"
               >
-                <span>Check rates &amp; stops</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>
+                  <AdaptiveWords text="Check rates & stops" />
+                </span>
+                <ArrowRight className="w-4 h-4 drop-shadow-[0_1px_4px_rgba(2,6,16,0.85)]" />
               </a>
             </div>
 
             <p className="text-xs sm:text-sm font-medium text-slate-200">
-              No advance fee · Pay courier charge on delivery via Cash or UPI
+              <AdaptiveWords text="No advance fee · Pay courier charge on delivery via Cash or UPI" />
             </p>
           </div>
         </div>
@@ -131,12 +383,16 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
         {/* Full-Width Hairline Operational Facts Strip */}
         <div className="jc-hero-rise mt-14 sm:mt-24 lg:mt-28 pt-7 border-t border-white/25 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
           {HERO_FACTS.map((fact) => (
-            <div key={fact.label} className="space-y-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
-              <p className="text-xs font-semibold text-slate-100">{fact.label}</p>
-              <p className="font-display text-lg sm:text-xl font-bold text-white tabular-nums tracking-tight">
-                {fact.value}
+            <div key={fact.label} className="space-y-1">
+              <p className="text-xs font-semibold text-slate-100">
+                <AdaptiveWords text={fact.label} />
               </p>
-              <p className="text-xs font-medium text-slate-200">{fact.note}</p>
+              <p className="font-display text-lg sm:text-xl font-bold text-white tabular-nums tracking-tight">
+                <AdaptiveWords text={fact.value} />
+              </p>
+              <p className="text-xs font-medium text-slate-200">
+                <AdaptiveWords text={fact.note} />
+              </p>
             </div>
           ))}
         </div>
@@ -144,3 +400,4 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
     </section>
   );
 };
+

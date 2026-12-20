@@ -15,7 +15,6 @@ import {
   KeyRound,
   ShieldCheck,
   Package,
-  Sparkles,
   ChevronRight,
   Phone,
   RefreshCw
@@ -460,126 +459,81 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <div 
       id="auth-screen-backdrop"
-      className="fixed inset-0 z-[60] min-h-[100dvh] w-full flex flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain bg-[#020B24] bg-gradient-to-b from-[#020B24] via-[#00174E] to-[#01081C] transition-colors duration-300 select-none animate-in fade-in duration-300"
+      className="fixed inset-0 z-[60] min-h-[100dvh] w-full flex flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain bg-[#060B16] transition-colors duration-300 select-none animate-in fade-in duration-300"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-card-title"
     >
-      {/* ATMOSPHERIC DEEP JOSHI COURIERS BLUE LOGISTICS LAYER */}
+      {/* ATMOSPHERIC OBSIDIAN & DAWN CORRIDOR BACKDROP */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        {/* Ambient celestial blue glow at top */}
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[850px] h-[420px] bg-gradient-to-b from-[#0038BD]/40 via-[#002288]/25 to-transparent blur-3xl" />
-        
-        {/* Central soft halo behind the floating card */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-radial from-[#0048E6]/15 via-[#0038BD]/08 to-transparent blur-2xl" />
-
-        {/* Subtle coordinate / waypoint grid */}
-        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:36px_36px] opacity-70" />
-
-        {/* Subtle logistics route arc & dispatch corridor lines */}
-        <svg 
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1200px] h-[640px] max-w-none text-white/20" 
-          viewBox="0 0 1200 640" 
-          fill="none"
-        >
-          {/* Dispatch range rings */}
-          <circle cx="600" cy="320" r="280" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3 8" className="opacity-30" />
-          <circle cx="600" cy="320" r="420" stroke="currentColor" strokeWidth="0.75" strokeDasharray="4 10" className="opacity-15" />
-
-          {/* Primary logistics route curve */}
-          <path 
-            d="M 60 400 C 300 140, 900 140, 1140 400" 
-            stroke="rgba(255,255,255,0.25)" 
-            strokeWidth="1.2" 
-            strokeDasharray="5 7" 
-          />
-          {/* Secondary corridor trajectory */}
-          <path 
-            d="M 150 480 C 450 260, 750 260, 1050 480" 
-            stroke="rgba(0,140,255,0.2)" 
-            strokeWidth="1" 
-            strokeDasharray="4 8" 
-          />
-
-          {/* Waypoint nodes representing corridor junctions */}
-          <g className="opacity-80">
-            <circle cx="230" cy="255" r="3.5" fill="#EF8E01" />
-            <text x="230" y="275" textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize="9" fontFamily="monospace" letterSpacing="0.08em">JALNA HUB</text>
-          </g>
-
-          <g className="opacity-90">
-            <circle cx="600" cy="170" r="4.5" fill="#0038BD" stroke="white" strokeWidth="1.5" />
-            <text x="600" y="152" textAnchor="middle" fill="rgba(255,255,255,0.5)" fontSize="9" fontFamily="monospace" letterSpacing="0.08em">CORRIDOR DISPATCH</text>
-          </g>
-
-          <g className="opacity-80">
-            <circle cx="970" cy="255" r="3.5" fill="#EF8E01" />
-            <text x="970" y="275" textAnchor="middle" fill="rgba(255,255,255,0.4)" fontSize="9" fontFamily="monospace" letterSpacing="0.08em">PARTUR SECTOR</text>
-          </g>
-        </svg>
-
-        {/* Soft bottom deep navy atmospheric vignette */}
-        <div className="absolute bottom-0 inset-x-0 h-44 bg-gradient-to-t from-[#01081C] via-[#01081C]/60 to-transparent" />
+        {/* Subtle navy corridor wash */}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#081226] via-[#060B16] to-[#040812]" />
+        {/* Restrained warm dawn horizon glow echoing the Hero morning sky */}
+        <div className="absolute -top-40 right-[-10%] w-[680px] h-[420px] bg-radial from-[#EF8E01]/14 via-[#F59E0B]/6 to-transparent" />
+        {/* Subtle cobalt balance wash on the left */}
+        <div className="absolute -bottom-32 left-[-10%] w-[620px] h-[380px] bg-radial from-[#0B3D91]/25 via-transparent to-transparent" />
+        {/* Fine hairline coordinate grid */}
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.055)_1px,transparent_1px)] [background-size:32px_32px] opacity-60" />
       </div>
 
       {/* TOP HEADER: BRAND + CLOSE ACTION */}
-      <header className="relative z-20 w-full px-5 sm:px-8 py-5 sm:py-6 flex items-center justify-between">
-        {/* Brand identity: Top-left, compact and refined with white contrast on deep blue */}
+      <header className="relative z-20 w-full px-5 sm:px-8 py-5 sm:py-6 flex items-center justify-between border-b border-white/[0.06] bg-[#060B16]/70 backdrop-blur-sm">
+        {/* Brand identity synced with landing page Header */}
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-white text-[#0038BD] flex items-center justify-center shadow-md transition-transform hover:scale-105">
-            <Package className="w-4 h-4 text-[#0038BD]" />
+          <div className="w-9 h-9 rounded-lg bg-[#0B3D91] border border-white/10 text-white flex items-center justify-center shadow-sm">
+            <Package className="w-4 h-4 text-[#FBBF24]" />
             <span className="sr-only">Joshi Couriers</span>
           </div>
-          <span className="font-bold text-base sm:text-lg tracking-tight text-white">
-            Joshi Couriers
+          <span className="font-display font-extrabold text-base sm:text-lg tracking-tight text-white">
+            Joshi <span className="text-[#FBBF24]">Couriers</span>
           </span>
         </div>
 
-        {/* Top-Right Dismiss Button with glass styling on dark blue */}
+        {/* Top-Right Dismiss Button */}
         <button
           id="auth-exit-btn"
           type="button"
           onClick={onClose}
           aria-label="Close authentication"
-          className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 text-white/90 hover:text-white active:text-white border border-white/20 backdrop-blur-md flex items-center justify-center transition-all shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0038BD]/60"
+          className="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-slate-200 hover:text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/50"
         >
           <X className="w-4 h-4" />
         </button>
       </header>
 
-      {/* CENTERED GLASS CARD */}
-      <main className="relative z-20 flex-1 flex items-center justify-center px-4 py-4 sm:py-8 my-auto w-full">
+      {/* CENTERED PORTAL CARD */}
+      <main className="relative z-20 flex-1 flex items-center justify-center px-4 py-6 sm:py-10 my-auto w-full">
         <div 
           id="auth-glass-card"
-          className="w-full max-w-[420px] bg-white/92 dark:bg-slate-900/92 backdrop-blur-2xl rounded-[28px] border border-white/80 dark:border-white/15 shadow-[0_24px_64px_rgba(0,10,38,0.55)] p-6 sm:p-8 transition-all duration-300 relative overflow-hidden"
+          className="w-full max-w-[420px] bg-white dark:bg-[#0B1221] rounded-xl border border-slate-200 dark:border-slate-800/90 shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-6 sm:p-8 transition-colors duration-300 relative overflow-hidden"
         >
-          {/* Subtle Top Rim Loading Indicator (Standardized Loading Feedback) */}
+          {/* Subtle Top Rim Loading Indicator */}
           {loading && (
             <div 
-              className="absolute top-0 inset-x-0 h-[2.5px] bg-gradient-to-r from-transparent via-[#0038BD] to-transparent dark:via-blue-400 animate-pulse"
+              className="absolute top-0 inset-x-0 h-[3px] bg-[#EF8E01]"
               role="progressbar"
               aria-label="Authentication in progress"
             />
           )}
 
           {/* Card Top Icon Container */}
-          <div className="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 shadow-[0_3px_12px_rgba(0,0,0,0.06)] border border-white dark:border-slate-700/70 flex items-center justify-center mx-auto mb-4 text-slate-900 dark:text-white transition-all duration-300">
+          <div className="w-12 h-12 rounded-lg bg-[#F6F8FB] dark:bg-[#081226] border border-slate-200 dark:border-slate-800 flex items-center justify-center mx-auto mb-4 text-[#0B3D91] dark:text-[#FBBF24] transition-colors">
             {feedback?.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 animate-in zoom-in-75 duration-200" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             ) : viewMode === 'workspace_select' ? (
-              <Sparkles className="w-5 h-5 text-[#EF8E01]" />
+              <ShieldCheck className="w-5 h-5 text-[#EF8E01]" />
             ) : viewMode === 'register' ? (
-              <User className="w-5 h-5 text-slate-800 dark:text-slate-100" />
+              <User className="w-5 h-5 text-[#0B3D91] dark:text-[#FBBF24]" />
             ) : viewMode === 'forgot_password' ? (
-              <KeyRound className="w-5 h-5 text-slate-800 dark:text-slate-100" />
+              <KeyRound className="w-5 h-5 text-[#0B3D91] dark:text-[#FBBF24]" />
             ) : (
-              <ArrowRight className="w-5 h-5 text-slate-800 dark:text-slate-100" />
+              <ArrowRight className="w-5 h-5 text-[#0B3D91] dark:text-[#FBBF24]" />
             )}
           </div>
 
-          {/* Card Headings with smooth crossfade */}
-          <div className="text-center mb-5 transition-all duration-200">
-            <h1 id="auth-card-title" className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          {/* Card Headings */}
+          <div className="text-center mb-5">
+            <h1 id="auth-card-title" className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#0B1324] dark:text-white">
               {viewMode === 'workspace_select' 
                 ? 'Choose your workspace'
                 : viewMode === 'register'
@@ -588,7 +542,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 ? (resetEmailSent ? 'Check your email' : 'Reset your password')
                 : 'Welcome to Joshi Couriers'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed max-w-[320px] mx-auto">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed max-w-[320px] mx-auto">
               {viewMode === 'workspace_select'
                 ? `Signed in as ${currentUser?.name || 'Authorized Member'}. Select a workspace to continue:`
                 : viewMode === 'register'
@@ -603,7 +557,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {feedback && (
             <div 
               id="auth-feedback-alert"
-              className={`mb-4 p-3.5 rounded-2xl border backdrop-blur-md flex items-start gap-2.5 text-xs transition-all duration-200 animate-in fade-in slide-in-from-top-1 ${
+              className={`mb-4 p-3.5 rounded-lg border backdrop-blur-md flex items-start gap-2.5 text-xs transition-all duration-200 animate-in fade-in slide-in-from-top-1 ${
                 feedback.type === 'error'
                   ? 'bg-red-500/10 dark:bg-red-950/40 border-red-500/25 dark:border-red-800/40 text-red-900 dark:text-red-200'
                   : 'bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/25 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200'
@@ -645,7 +599,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="button"
                       onClick={() => void handleGoogleSignIn()}
                       disabled={loading}
-                      className="min-h-[44px] px-3 py-2 rounded-lg bg-[#0038BD] text-white text-xs font-semibold hover:bg-[#002888] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                      className="min-h-[44px] px-3 py-2 rounded-lg bg-[#0B3D91] text-white text-xs font-semibold hover:bg-[#082F70] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                     >
                       Use Google Sign-In
                     </button>
@@ -667,7 +621,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {viewMode === 'workspace_select' && currentUser && (
             <div className="space-y-3 transition-all duration-200 animate-in fade-in">
               {/* Profile Chip */}
-              <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between mb-4">
+              <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-[#0C1426]/60 border border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {currentUser.avatarUrl ? (
                     <img 
@@ -676,7 +630,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       className="w-8 h-8 rounded-full object-cover border border-white dark:border-slate-700 shrink-0" 
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-[#0038BD] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-[#0B3D91] text-white flex items-center justify-center text-xs font-bold shrink-0">
                       {currentUser.name.charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -689,7 +643,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100/90 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-300 shrink-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100/90 dark:bg-blue-950/60 text-[#0B3D91] dark:text-blue-300 shrink-0">
                   {currentUser.role === 'admin'
                     ? 'Fleet Admin'
                     : currentUser.role === 'team'
@@ -708,14 +662,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       if (onOpenAdmin) onOpenAdmin();
                       onClose();
                     }}
-                    className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0038BD] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
+                    className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-[#0C1426]/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0B3D91] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center font-bold">
                         <ShieldCheck className="w-5 h-5" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors">
                           Fleet Operations & Analytics
                         </p>
                         <p className="text-[11px] text-slate-600 dark:text-slate-300">
@@ -723,7 +677,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors" />
                   </button>
 
                   <button
@@ -733,14 +687,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       if (onOpenCustomerParcels) onOpenCustomerParcels();
                       onClose();
                     }}
-                    className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0038BD] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
+                    className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-[#0C1426]/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0B3D91] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-300 flex items-center justify-center font-bold">
+                      <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0B3D91] dark:text-blue-300 flex items-center justify-center font-bold">
                         <Package className="w-5 h-5" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors">
                           My Parcels &amp; Status
                         </p>
                         <p className="text-[11px] text-slate-600 dark:text-slate-300">
@@ -748,7 +702,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         </p>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors" />
                   </button>
                 </>
               ) : (
@@ -759,14 +713,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     if (onOpenCustomerParcels) onOpenCustomerParcels();
                     onClose();
                   }}
-                  className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0038BD] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
+                  className="w-full p-3.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-[#0C1426]/80 hover:bg-blue-50/70 dark:hover:bg-slate-800 active:bg-blue-100/80 dark:active:bg-slate-700 hover:border-[#0B3D91] dark:hover:border-blue-500 text-left transition-all flex items-center justify-between group shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-300 flex items-center justify-center font-bold">
+                    <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-[#0B3D91] dark:text-blue-300 flex items-center justify-center font-bold">
                       <Package className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors">
+                      <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors">
                         My Deliveries & Shipments
                       </p>
                       <p className="text-[11px] text-slate-600 dark:text-slate-300">
@@ -774,7 +728,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#002888] dark:group-hover:text-blue-300 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-300 group-hover:text-[#082F70] dark:group-hover:text-blue-300 transition-colors" />
                 </button>
               )}
 
@@ -799,11 +753,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <div className="transition-all duration-200 animate-in fade-in">
               {resetEmailSent ? (
                 <div className="space-y-4 text-center py-2">
-                  <div className="p-4 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/50 text-left">
+                  <div className="p-4 rounded-lg bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/50 text-left">
                     <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                       We dispatched password recovery instructions to:
                     </p>
-                    <p className="text-xs font-bold text-[#0038BD] dark:text-blue-400 mt-1 truncate">
+                    <p className="text-xs font-bold text-[#0B3D91] dark:text-blue-400 mt-1 truncate">
                       {emailInput}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 leading-normal">
@@ -819,7 +773,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         clearFeedback();
                         setResetEmailSent(false);
                       }}
-                      className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:bg-slate-900 dark:bg-white dark:hover:bg-slate-100 dark:active:bg-slate-200 text-white hover:text-white active:text-white dark:text-slate-950 dark:hover:text-slate-950 dark:active:text-slate-950 font-semibold text-sm transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-sm transition-colors shadow-sm active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
                     >
                       Return to Sign In
                     </button>
@@ -828,7 +782,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       type="button"
                       onClick={(e) => handleEmailSubmit(e)}
                       disabled={loading}
-                      className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0038BD] dark:active:text-blue-300 py-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0B3D91] dark:active:text-blue-300 py-2 transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
                       <span>Resend recovery email</span>
@@ -858,10 +812,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         placeholder="e.g. merchant@example.com"
                         aria-invalid={feedback?.field === 'email'}
                         aria-describedby={feedback ? 'auth-feedback-alert' : undefined}
-                        className={`w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
+                        className={`w-full h-11 pl-10 pr-3 rounded-lg bg-[#F6F8FB] dark:bg-[#081226] border text-sm text-[#0B1324] dark:text-white placeholder:text-slate-400 focus:outline-none transition-colors disabled:opacity-60 ${
                           feedback?.field === 'email'
                             ? 'border-red-400 dark:border-red-500 ring-2 ring-red-400/20'
-                            : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD]'
+                            : 'border-slate-300 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0B3D91]/30 dark:focus:ring-[#FBBF24]/30 focus:border-[#0B3D91] dark:focus:border-[#FBBF24]'
                         }`}
                       />
                     </div>
@@ -871,7 +825,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     id="auth-send-reset-btn"
                     type="submit"
                     disabled={loading}
-                    className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:bg-slate-900 dark:bg-white dark:hover:bg-slate-100 dark:active:bg-slate-200 text-white hover:text-white active:text-white dark:text-slate-950 dark:hover:text-slate-950 dark:active:text-slate-950 font-semibold text-sm transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/50"
+                    className="w-full h-11 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-sm transition-colors shadow-sm active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/60"
                   >
                     {loading ? (
                       <div className="flex items-center gap-2">
@@ -890,7 +844,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setViewMode('signin');
                         clearFeedback();
                       }}
-                      className="text-xs text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0038BD] dark:active:text-blue-300 font-medium transition-colors cursor-pointer"
+                      className="text-xs text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0B3D91] dark:active:text-blue-300 font-medium transition-colors cursor-pointer"
                     >
                       Back to Sign In
                     </button>
@@ -906,7 +860,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               
               {/* Account Type Selector for Registration */}
               {viewMode === 'register' && (
-                <div className="flex p-1 bg-slate-100/90 dark:bg-slate-800/80 rounded-xl mb-3 border border-slate-200/60 dark:border-slate-700/60">
+                <div className="flex p-1 bg-slate-100/90 dark:bg-[#0C1426]/80 rounded-xl mb-3 border border-slate-200/60 dark:border-slate-700/60">
                   <button
                     type="button"
                     onClick={() => setAccountType('personal')}
@@ -956,10 +910,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         placeholder="e.g. Ramesh Kulkarni"
                         aria-invalid={feedback?.field === 'name'}
                         aria-describedby={feedback ? 'auth-feedback-alert' : undefined}
-                        className={`w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
+                        className={`w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
                           feedback?.field === 'name'
                             ? 'border-red-400 dark:border-red-500 ring-2 ring-red-400/20'
-                            : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD]'
+                            : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91]'
                         }`}
                       />
                     </div>
@@ -983,7 +937,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               if (feedback) clearFeedback();
                             }}
                             placeholder="e.g. Sharda Cloth Stores"
-                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91] transition-all disabled:opacity-60"
                           />
                         </div>
                       </div>
@@ -1003,7 +957,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               if (feedback) clearFeedback();
                             }}
                             placeholder="e.g. Textiles, Medical, Auto Parts"
-                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91] transition-all disabled:opacity-60"
                           />
                         </div>
                       </div>
@@ -1023,7 +977,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                               if (feedback) clearFeedback();
                             }}
                             placeholder="e.g. Shop 4, Station Road, Jalna"
-                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                            className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91] transition-all disabled:opacity-60"
                           />
                         </div>
                       </div>
@@ -1047,7 +1001,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           if (feedback) clearFeedback();
                         }}
                         placeholder="10-digit mobile number"
-                        className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD] transition-all disabled:opacity-60"
+                        className="w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border border-slate-200/80 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91] transition-all disabled:opacity-60"
                       />
                     </div>
                   </div>
@@ -1076,10 +1030,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="name@example.com"
                     aria-invalid={feedback?.field === 'email'}
                     aria-describedby={feedback ? 'auth-feedback-alert' : undefined}
-                    className={`w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-slate-800/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
+                    className={`w-full h-11 pl-10 pr-3 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
                       feedback?.field === 'email'
                         ? 'border-red-400 dark:border-red-500 ring-2 ring-red-400/20'
-                        : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD]'
+                        : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91]'
                     }`}
                   />
                 </div>
@@ -1099,7 +1053,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setViewMode('forgot_password');
                         clearFeedback();
                       }}
-                      className="text-xs text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0038BD] dark:active:text-blue-300 transition-colors font-medium cursor-pointer"
+                      className="text-xs text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-[#0B3D91] dark:active:text-blue-300 transition-colors font-medium cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -1121,10 +1075,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder={viewMode === 'register' ? 'Minimum 6 characters' : 'Enter password'}
                     aria-invalid={feedback?.field === 'password'}
                     aria-describedby={feedback ? 'auth-feedback-alert' : undefined}
-                    className={`w-full h-11 pl-10 pr-10 rounded-xl bg-white/70 dark:bg-slate-800/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
+                    className={`w-full h-11 pl-10 pr-10 rounded-xl bg-white/70 dark:bg-[#0C1426]/60 border text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none transition-all disabled:opacity-60 ${
                       feedback?.field === 'password'
                         ? 'border-red-400 dark:border-red-500 ring-2 ring-red-400/20'
-                        : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0038BD]/40 dark:focus:ring-blue-500/40 focus:border-[#0038BD]'
+                        : 'border-slate-200/80 dark:border-slate-700/80 focus:ring-2 focus:ring-[#0B3D91]/40 dark:focus:ring-blue-500/40 focus:border-[#0B3D91]'
                     }`}
                   />
                   <button
@@ -1144,7 +1098,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   id="auth-primary-submit-btn"
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-slate-950 hover:bg-slate-800 active:bg-slate-900 dark:bg-white dark:hover:bg-slate-100 dark:active:bg-slate-200 text-white hover:text-white active:text-white dark:text-slate-950 dark:hover:text-slate-950 dark:active:text-slate-950 font-semibold text-sm transition-all shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0038BD]/50"
+                  className="w-full h-11 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-sm transition-colors shadow-sm active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/60"
                 >
                   {loadingMethod === 'email' ? (
                     <div className="flex items-center gap-2">
@@ -1173,11 +1127,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 onClick={handleGoogleSignIn}
                 disabled={loading}
                 aria-busy={loadingMethod === 'google'}
-                className="w-full h-11 rounded-xl bg-white/90 dark:bg-slate-800/90 hover:bg-white dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0038BD]/40"
+                className="w-full h-11 rounded-xl bg-white/90 dark:bg-[#0C1426]/90 hover:bg-white dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/40"
               >
                 {loadingMethod === 'google' ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0038BD] dark:text-blue-400" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#0B3D91] dark:text-blue-400" />
                     <span>Connecting with Google...</span>
                   </>
                 ) : (
@@ -1205,7 +1159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setViewMode('register');
                         clearFeedback();
                       }}
-                      className="text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white font-semibold hover:underline cursor-pointer"
+                      className="text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white font-semibold hover:underline cursor-pointer"
                     >
                       Create account
                     </button>
@@ -1220,7 +1174,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         setViewMode('signin');
                         clearFeedback();
                       }}
-                      className="text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white font-semibold hover:underline cursor-pointer"
+                      className="text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white font-semibold hover:underline cursor-pointer"
                     >
                       Sign In
                     </button>

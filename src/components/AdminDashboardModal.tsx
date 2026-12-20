@@ -575,14 +575,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
     return (
       <div
         ref={backdropRef}
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs overflow-hidden overscroll-none touch-none min-h-[100dvh]"
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#040812]/80 backdrop-blur-xs overflow-hidden overscroll-none touch-none min-h-[100dvh]"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
       >
         <div
           data-modal-scroll="true"
-          className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain touch-auto bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-4"
+          className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain touch-auto bg-white dark:bg-[#0B1221] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 text-center space-y-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-auth-gate-title"
@@ -591,17 +591,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white cursor-pointer transition-colors"
+            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#081226] hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
 
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200 dark:border-amber-800">
+          <div className="w-14 h-14 mx-auto rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200 dark:border-amber-800">
             <Lock className="w-7 h-7" />
           </div>
 
           <div>
-            <h2 id="admin-auth-gate-title" className="text-xl font-black text-slate-900 dark:text-white">
+            <h2 id="admin-auth-gate-title" className="text-xl font-bold text-slate-900 dark:text-white">
               Admin Authentication Required
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
@@ -619,7 +619,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   onClose();
                   onOpenAuth();
                 }}
-                className="flex-1 py-3 px-4 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white text-xs font-bold cursor-pointer min-h-[44px] transition-colors"
+                className="flex-1 py-3 px-4 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white text-xs font-bold cursor-pointer min-h-[44px] transition-colors"
               >
                 {currentUser ? 'Switch to Admin Account' : 'Sign In as Admin'}
               </button>
@@ -627,7 +627,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white text-xs font-bold cursor-pointer min-h-[44px] transition-colors"
+              className="py-3 px-4 rounded-xl bg-slate-100 dark:bg-[#081226] hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white text-xs font-bold cursor-pointer min-h-[44px] transition-colors"
             >
               Close
             </button>
@@ -821,45 +821,42 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-950/75 backdrop-blur-xs overflow-hidden overscroll-none touch-none min-h-[100dvh]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-[#040812]/82 backdrop-blur-sm overflow-hidden overscroll-none touch-none min-h-[100dvh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div 
-        className="relative w-full max-w-6xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[94dvh] flex flex-col touch-auto transition-all duration-200"
+        className="relative w-full max-w-6xl bg-white dark:bg-[#0B1221] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden max-h-[94dvh] flex flex-col touch-auto transition-all duration-200"
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-dialog-title"
       >
-        {/* Header Strip with Joshi Couriers Logistics Identity */}
-        <div className="bg-[#002888] dark:bg-slate-950 border-b border-blue-900/60 dark:border-slate-800 px-4 sm:px-6 py-4 text-white shrink-0 relative">
+        {/* Header Strip with Joshi Couriers Identity */}
+        <div className="bg-[#081226] border-b border-white/10 px-4 sm:px-6 py-4 text-white shrink-0 relative">
           <button 
             onClick={onClose}
             aria-label="Close admin dashboard"
-            className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 flex items-center justify-center transition-colors text-white/90 hover:text-white active:text-white focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer min-w-[44px] min-h-[44px]"
+            className="absolute top-4 right-4 w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 flex items-center justify-center transition-colors text-slate-300 hover:text-white focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/50 cursor-pointer min-w-[44px] min-h-[44px]"
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pr-12">
             <div>
-              <div className="flex items-center gap-2 text-amber-300 font-black text-xs uppercase tracking-wider mb-1">
+              <div className="flex items-center gap-2 text-[#FBBF24] font-bold text-xs uppercase tracking-wider mb-1">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>Joshi Couriers: Central Operations &amp; Admin Console</span>
               </div>
-              <h2 id="admin-dialog-title" className="text-xl sm:text-2xl font-black tracking-tight text-white flex flex-wrap items-center gap-2">
+              <h2 id="admin-dialog-title" className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2.5">
                 <span>Fleet &amp; Dispatch Control</span>
-                <span className="text-[10px] bg-emerald-700 text-white px-2.5 py-0.5 rounded-full font-bold uppercase whitespace-nowrap">
-                  Live Corridor Sync
-                </span>
               </h2>
-              <p className="text-xs text-blue-100 dark:text-slate-300 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span>Vehicle: <strong className="text-white">Mahindra Maxximo (MH21 V 6370)</strong></span>
-                <span aria-hidden="true">|</span>
-                <span>Crew: Anant Joshi &amp; Akash Joshi (+91 94040 40606)</span>
-                <span aria-hidden="true">|</span>
-                <span className="text-emerald-300 font-semibold inline-flex items-center gap-1">
+              <p className="text-xs text-slate-300 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>Vehicle: <strong className="font-mono text-white">Mahindra Maxximo (MH21 V 6370)</strong></span>
+                <span aria-hidden="true" className="text-slate-600">|</span>
+                <span>Crew: Anant Joshi &amp; Akash Joshi (<span className="font-mono">+91 94040 40606</span>)</span>
+                <span aria-hidden="true" className="text-slate-600">|</span>
+                <span className="text-[#FBBF24] font-semibold inline-flex items-center gap-1">
                   <span>Morning Route: Jalna</span>
                   <ArrowRight className="w-3 h-3 shrink-0" />
                   <span>Partur</span>
@@ -870,17 +867,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <div className="flex flex-wrap items-center gap-2 self-start lg:self-center">
               <button
                 onClick={copyTripManifest}
-                className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 text-white hover:text-white active:text-white text-xs font-bold flex items-center gap-1.5 transition-colors border border-white/25 shadow-xs cursor-pointer min-h-[44px]"
+                className="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors border border-white/15 cursor-pointer min-h-[44px] whitespace-nowrap"
                 title="Copy formatted trip manifest for WhatsApp dispatch"
               >
                 {copiedManifest ? (
                   <>
                     <Check className="w-4 h-4 text-emerald-300" />
-                    <span className="text-emerald-300">Manifest Copied!</span>
+                    <span className="text-emerald-300">Manifest Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4 text-amber-300" />
+                    <Copy className="w-4 h-4 text-[#FBBF24]" />
                     <span>Copy WhatsApp Manifest</span>
                   </>
                 )}
@@ -891,7 +888,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   onClose();
                   onOpenBooking();
                 }}
-                className="px-3.5 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 hover:text-slate-950 active:text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer min-h-[44px]"
+                className="px-4 py-2 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer min-h-[44px] whitespace-nowrap"
               >
                 <Package className="w-4 h-4" />
                 <span>+ New Booking</span>
@@ -900,57 +897,57 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
           </div>
         </div>
 
-        {/* Real-time KPI Counter Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 sm:p-4 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 shrink-0 text-xs">
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <span className="text-slate-400 font-bold uppercase text-[10px] block">
+        {/* KPI Counter Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 sm:p-4 bg-[#F6F8FB] dark:bg-[#060B16] border-b border-slate-200 dark:border-slate-800 shrink-0 text-xs">
+          <div className="p-3 rounded-lg bg-white dark:bg-[#0C1426] border border-slate-200 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wide text-[10px] block">
               Total Freight Revenue
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100">
+            <div className="flex items-baseline flex-wrap gap-1.5 mt-1">
+              <span className="font-display tabular-nums text-lg sm:text-xl font-bold text-[#0B1324] dark:text-slate-100">
                 ₹{analytics.totalRevenue.toLocaleString()}
               </span>
-              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold tabular-nums">
                 (₹{analytics.revenueCollected} collected)
               </span>
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <span className="text-slate-400 font-bold uppercase text-[10px] block">
+          <div className="p-3 rounded-lg bg-white dark:bg-[#0C1426] border border-slate-200 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wide text-[10px] block">
               Pending COD Collection
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className={`text-lg sm:text-xl font-black ${totalPendingCOD > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`}>
+            <div className="flex items-baseline flex-wrap gap-1.5 mt-1">
+              <span className={`font-display tabular-nums text-lg sm:text-xl font-bold ${totalPendingCOD > 0 ? 'text-[#9A5200] dark:text-[#FBBF24]' : 'text-[#0B1324] dark:text-slate-100'}`}>
                 ₹{totalPendingCOD.toLocaleString()}
               </span>
-              <span className="text-[10px] text-slate-500 font-medium">to collect</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">to collect</span>
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <span className="text-slate-400 font-bold uppercase text-[10px] block">
+          <div className="p-3 rounded-lg bg-white dark:bg-[#0C1426] border border-slate-200 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wide text-[10px] block">
               Daily Corridor Run
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-lg sm:text-xl font-black text-[#0038BD] dark:text-blue-400">
+            <div className="flex items-baseline flex-wrap gap-1.5 mt-1">
+              <span className="font-display tabular-nums text-lg sm:text-xl font-bold text-[#0B3D91] dark:text-blue-400">
                 {phaseCounts.all} Parcels
               </span>
-              <span className="text-[10px] text-slate-500 font-medium">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">
                 ({phaseCounts.picked} in van)
               </span>
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-            <span className="text-slate-400 font-bold uppercase text-[10px] block">
+          <div className="p-3 rounded-lg bg-white dark:bg-[#0C1426] border border-slate-200 dark:border-slate-800">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wide text-[10px] block">
               Morning Delivery Window
             </span>
-            <div className="flex items-baseline gap-1 mt-0.5">
-              <span className="text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-baseline flex-wrap gap-1.5 mt-1">
+              <span className="font-display tabular-nums text-lg sm:text-xl font-bold text-emerald-700 dark:text-emerald-400">
                 6:30 - 8:30 AM
               </span>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold">
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold tabular-nums">
                 {analytics.onTimeRatePercent}% On-Time
               </span>
             </div>
@@ -958,19 +955,19 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 pt-2 bg-slate-50/50 dark:bg-slate-900/50 shrink-0 gap-2 sm:gap-4 overflow-x-auto">
+        <div className="flex border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 pt-2 bg-slate-50/50 dark:bg-[#0B1221]/50 shrink-0 gap-2 sm:gap-4 overflow-x-auto">
           <button
             onClick={() => setActiveTab('manifest')}
             className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
               activeTab === 'manifest'
-                ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
             }`}
           >
             <Truck className="w-4 h-4" />
             <span>Live Parcel Manifest ({parcels.length})</span>
             {phaseCounts.pending_approval > 0 && (
-              <span className="bg-amber-500 text-slate-950 text-[10px] px-1.5 py-0.5 rounded-full font-black leading-none whitespace-nowrap">
+              <span className="bg-[#EF8E01] text-[#060B16] text-[10px] px-1.5 py-0.5 rounded-full font-bold leading-none whitespace-nowrap">
                 {phaseCounts.pending_approval} new
               </span>
             )}
@@ -980,7 +977,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             onClick={() => setActiveTab('analytics')}
             className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
               activeTab === 'analytics'
-                ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
             }`}
           >
@@ -992,7 +989,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             onClick={() => setActiveTab('tripsheet')}
             className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
               activeTab === 'tripsheet'
-                ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
             }`}
           >
@@ -1005,7 +1002,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('users')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'users'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1019,7 +1016,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('daily-pickup')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'daily-pickup'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1033,7 +1030,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('pickup-approval')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'pickup-approval'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1047,7 +1044,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('financial-ledger')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'financial-ledger'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1061,7 +1058,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('business-contacts')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'business-contacts'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1075,7 +1072,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               onClick={() => setActiveTab('business-categories')}
               className={`pb-3 px-1 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer min-h-[44px] ${
                 activeTab === 'business-categories'
-                  ? 'border-[#0038BD] text-[#0038BD] dark:text-blue-300 dark:border-blue-400 hover:text-[#002888] dark:hover:text-blue-200'
+                  ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white'
               }`}
             >
@@ -1103,8 +1100,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 onClick={() => setSelectedPhaseFilter('all')}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'all'
-                    ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
+                    ? 'bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-300 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
                 }`}
               >
                 <span>All Parcels</span>
@@ -1128,10 +1125,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               >
                 <AlertCircle className="w-3.5 h-3.5" />
                 <span>Pending</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                   selectedPhaseFilter === 'pending_approval'
                     ? 'bg-white/20 text-white'
-                    : 'bg-amber-500 text-slate-950'
+                    : 'bg-[#EF8E01] text-[#060B16]'
                 }`}>
                   {phaseCounts.pending_approval}
                 </span>
@@ -1142,8 +1139,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 onClick={() => setSelectedPhaseFilter('ordered')}
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer min-h-[38px] flex items-center gap-1.5 whitespace-nowrap ${
                   selectedPhaseFilter === 'ordered'
-                    ? 'bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white shadow-xs'
-                    : 'bg-blue-50 dark:bg-blue-950/40 text-[#0038BD] dark:text-blue-200 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 hover:text-[#002888] dark:hover:text-blue-100 active:bg-blue-200 dark:active:bg-blue-800/80 active:text-[#002070] dark:active:text-white'
+                    ? 'bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white shadow-xs'
+                    : 'bg-blue-50 dark:bg-blue-950/40 text-[#0B3D91] dark:text-blue-200 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/60 hover:text-[#082F70] dark:hover:text-blue-100 active:bg-blue-200 dark:active:bg-blue-800/80 active:text-[#062254] dark:active:text-white'
                 }`}
               >
                 <Package className="w-3.5 h-3.5" />
@@ -1200,9 +1197,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {/* Batch Action Alerts for Daily Morning Corridor Run */}
             {phaseCounts.pending_approval > 0 && (
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
+              <div className="p-3.5 sm:p-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#EF8E01] text-[#060B16] flex items-center justify-center shrink-0">
                     <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
@@ -1228,9 +1225,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             )}
 
             {phaseCounts.ordered > 0 && (
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
+              <div className="p-3.5 sm:p-4 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-[#0038BD] text-white flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#0B3D91] text-white flex items-center justify-center shrink-0">
                     <Truck className="w-4 h-4" />
                   </div>
                   <div>
@@ -1247,7 +1244,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   type="button"
                   disabled={isBulkProcessing}
                   onClick={handleBulkMarkPicked}
-                  className="px-4 py-2 bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60 min-h-[44px]"
+                  className="px-4 py-2 bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-60 min-h-[44px]"
                 >
                   {isBulkProcessing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Truck className="w-4 h-4" />}
                   <span>Mark All Picked</span>
@@ -1256,7 +1253,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             )}
 
             {/* Filter & Search Bar */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200 dark:border-slate-700/80 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-[#0C1426]/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs">
               {/* Search input */}
               <div className="sm:col-span-6 relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -1265,7 +1262,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   placeholder="Search tracking ID, sender, receiver, phone, commodity..."
                   value={manifestSearch}
                   onChange={(e) => setManifestSearch(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0038BD] min-h-[38px]"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0B3D91] min-h-[38px]"
                 />
                 {manifestSearch && (
                   <button 
@@ -1283,7 +1280,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <select
                   value={selectedRouteFilter}
                   onChange={(e) => setSelectedRouteFilter(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD] min-h-[38px]"
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0B3D91] min-h-[38px]"
                 >
                   <option value="all">All Destinations</option>
                   <option value="partur">Partur Drops Only</option>
@@ -1296,7 +1293,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <select
                   value={selectedPaymentFilter}
                   onChange={(e) => setSelectedPaymentFilter(e.target.value as any)}
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD] min-h-[38px]"
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0B3D91] min-h-[38px]"
                 >
                   <option value="all">All Payments</option>
                   <option value="pending">COD Pending</option>
@@ -1309,7 +1306,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD] min-h-[38px]"
+                  className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-700 dark:text-slate-200 font-bold focus:outline-none focus:ring-2 focus:ring-[#0B3D91] min-h-[38px]"
                 >
                   <option value="newest">Newest First</option>
                   <option value="oldest">Oldest First</option>
@@ -1321,7 +1318,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {/* Manifest Items List */}
             <div className="space-y-3">
               {filteredParcels.length === 0 ? (
-                <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <div className="text-center py-12 px-4 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                   <Package className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                   <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
                     No consignments matching filters
@@ -1356,14 +1353,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   return (
                     <div
                       key={parcel.id}
-                      className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 sm:p-5 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-all space-y-3.5"
+                      className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200/90 dark:border-slate-700 p-4 sm:p-5 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-all space-y-3.5"
                     >
                       {/* Top Bar with Tracking ID, Route, Slot & Actions */}
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/80 pb-3">
                         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                           {/* Tracking ID Badge */}
                           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/80">
-                            <span className="font-mono font-black text-xs sm:text-sm text-[#0038BD] dark:text-blue-300">
+                            <span className="font-mono font-bold text-xs sm:text-sm text-[#0B3D91] dark:text-blue-300">
                               {parcel.id}
                             </span>
                             <button
@@ -1381,7 +1378,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
                           {/* Route Tag */}
                           <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-700/60 text-xs font-bold text-slate-800 dark:text-slate-200">
-                            <MapPin className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400" />
+                            <MapPin className="w-3.5 h-3.5 text-[#0B3D91] dark:text-blue-400" />
                             <span>{parcel.fromCity}</span>
                             <ArrowRight className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
                             <span>{parcel.toCity}</span>
@@ -1400,7 +1397,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePaymentToggle(parcel)}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-black flex items-center gap-1 transition-all cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
                               parcel.paymentStatus === 'collected'
                                 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 hover:text-emerald-950 dark:hover:text-emerald-100 active:bg-emerald-200 dark:active:bg-emerald-800/80 active:text-emerald-950 dark:active:text-white'
                                 : 'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/70 hover:text-amber-950 dark:hover:text-amber-100 active:bg-amber-200 dark:active:bg-amber-800/80 active:text-amber-950 dark:active:text-white'
@@ -1431,7 +1428,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                   });
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px] whitespace-nowrap"
+                              className="px-3 py-1.5 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-colors min-h-[38px] whitespace-nowrap"
                             >
                               <CheckCircle2 className="w-4 h-4" />
                               <span>Approve (Set Waiting)</span>
@@ -1526,7 +1523,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
                               disabled={deletingId === parcel.id}
-                              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-bold cursor-pointer min-h-[36px] transition-colors"
+                              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#081226] hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-bold cursor-pointer min-h-[36px] transition-colors"
                             >
                               Cancel
                             </button>
@@ -1546,7 +1543,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       {/* 3-Column Detailed Logistics Information */}
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 text-xs">
                         {/* Sender details with 1-click Contact */}
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C1426]/80 border border-slate-100 dark:border-slate-700">
                           <span className="text-slate-400 dark:text-slate-400 font-bold uppercase text-[10px] block">
                             Sender Information (Jalna)
                           </span>
@@ -1560,7 +1557,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-700">
                             <a 
                               href={`tel:${parcel.senderPhone}`} 
-                              className="inline-flex items-center gap-1 text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white hover:underline font-bold text-[11px]"
+                              className="inline-flex items-center gap-1 text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white hover:underline font-bold text-[11px]"
                             >
                               <Phone className="w-3 h-3" />
                               <span>{parcel.senderPhone}</span>
@@ -1580,7 +1577,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         </div>
 
                         {/* Receiver details with 1-click Contact & ETA */}
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C1426]/80 border border-slate-100 dark:border-slate-700">
                           <span className="text-slate-400 dark:text-slate-400 font-bold uppercase text-[10px] block">
                             Receiver &amp; Drop Location ({parcel.toCity})
                           </span>
@@ -1621,7 +1618,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         </div>
 
                         {/* Cargo & Notes details */}
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700 flex flex-col justify-between">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0C1426]/80 border border-slate-100 dark:border-slate-700 flex flex-col justify-between">
                           <div>
                             <span className="text-slate-400 dark:text-slate-400 font-bold uppercase text-[10px] block">
                               Commodity &amp; Packaging
@@ -1636,7 +1633,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             </div>
 
                             {parcel.notes && (
-                              <p className="text-amber-800 dark:text-amber-400 text-[11px] italic mt-1.5 bg-amber-50 dark:bg-amber-950/30 p-1.5 rounded border border-amber-200/60 dark:border-amber-800/40">
+                              <p className="text-amber-800 dark:text-[#FBBF24] text-[11px] italic mt-1.5 bg-amber-50 dark:bg-amber-950/30 p-1.5 rounded border border-amber-200/60 dark:border-amber-800/40">
                                 Note: {parcel.notes}
                               </p>
                             )}
@@ -1670,7 +1667,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               
               {/* Card 1: Total Freight Revenue */}
-              <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
+              <div className="bg-white dark:bg-[#081226] p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Total Freight
@@ -1680,7 +1677,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                     ₹{analytics.totalRevenue.toLocaleString()}
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-1">
@@ -1691,21 +1688,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
 
               {/* Card 2: Total Parcels Handled */}
-              <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
+              <div className="bg-white dark:bg-[#081226] p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Total Consignments
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#0B3D91] dark:text-blue-400 flex items-center justify-center">
                     <Package className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                     {analytics.totalParcels}
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
-                    <span className="text-amber-700 dark:text-amber-400 font-bold">{analytics.activeParcels} active</span>
+                    <span className="text-amber-700 dark:text-[#FBBF24] font-bold">{analytics.activeParcels} active</span>
                     <span>•</span>
                     <span className="text-emerald-700 dark:text-emerald-400 font-bold">{analytics.deliveredParcels} delivered</span>
                   </div>
@@ -1713,17 +1710,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
 
               {/* Card 3: Average Parcel Fare */}
-              <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
+              <div className="bg-white dark:bg-[#081226] p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Average Ticket
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#EF8E01] dark:text-amber-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-[#EF8E01] dark:text-[#FBBF24] flex items-center justify-center">
                     <DollarSign className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                     ₹{analytics.averageFare}
                   </span>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-1">
@@ -1733,17 +1730,17 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
 
               {/* Card 4: Morning Delivery On-Time Rate */}
-              <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
+              <div className="bg-white dark:bg-[#081226] p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs hover:shadow-xs transition-shadow">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                     Morning Window
                   </span>
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-[#0B3D91]/60 text-[#0B3D91] dark:text-blue-400 flex items-center justify-center">
                     <Clock className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="mt-2">
-                  <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                  <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                     {analytics.onTimeRatePercent}%
                   </span>
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-bold mt-1">
@@ -1755,9 +1752,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             </div>
 
             {/* Vehicle & Trip Schedule Banner */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-blue-900 to-[#0038BD] text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 rounded-lg bg-gradient-to-r from-blue-900 to-[#0B3D91] text-white shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
                   <Truck className="w-4 h-4" />
                   <span>Daily Morning Corridor Run: MH21 V 6370</span>
                 </div>
@@ -1782,10 +1779,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
               
               {/* Route Breakdown */}
-              <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <div className="bg-white dark:bg-[#081226] p-5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                    <MapPin className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       Route Volume &amp; Revenue Breakdown
                     </h3>
@@ -1807,7 +1804,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden flex">
                           <div
                             className={`h-full rounded-full ${
-                              idx === 0 ? 'bg-[#0038BD]' : idx === 1 ? 'bg-[#EF8E01]' : 'bg-emerald-500'
+                              idx === 0 ? 'bg-[#0B3D91]' : idx === 1 ? 'bg-[#EF8E01]' : 'bg-emerald-500'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -1823,7 +1820,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
 
               {/* Category Breakdown */}
-              <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <div className="bg-white dark:bg-[#081226] p-5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <PieChart className="w-4 h-4 text-[#EF8E01]" />
@@ -1839,7 +1836,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     <div key={idx} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
                         <span>{cat.category}</span>
-                        <span className="text-[#0038BD] dark:text-blue-400 font-bold">
+                        <span className="text-[#0B3D91] dark:text-blue-400 font-bold">
                           {cat.count} shipments ({cat.percentage}%)
                         </span>
                       </div>
@@ -1857,7 +1854,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             </div>
 
             {/* Stage Status Pipeline */}
-            <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+            <div className="bg-white dark:bg-[#081226] p-5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
                 <Truck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Live Corridor Status Distribution</span>
@@ -1875,7 +1872,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     key={item.key} 
                     className={`p-3 rounded-xl border ${item.color} text-center flex flex-col justify-center`}
                   >
-                    <span className="text-xl font-black block">
+                    <span className="text-xl font-bold block">
                       {item.count}
                     </span>
                     <span className="text-[10px] font-bold uppercase tracking-wider block leading-tight mt-1">
@@ -1897,10 +1894,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
           >
             
             {/* Action Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <FileText className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                   <span>Daily Morning Corridor Run Sheet (Mahindra Maxximo MH21 V 6370)</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -1912,7 +1909,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <button
                   type="button"
                   onClick={copyTripManifest}
-                  className="px-3.5 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer min-h-[44px]"
+                  className="px-3.5 py-2 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer min-h-[44px]"
                 >
                   <Copy className="w-4 h-4" />
                   <span>{copiedManifest ? 'Copied!' : 'Copy for WhatsApp'}</span>
@@ -1921,7 +1918,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white border border-slate-300 dark:border-slate-600 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer min-h-[44px]"
+                  className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#081226] hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white border border-slate-300 dark:border-slate-600 font-bold text-xs flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer min-h-[44px]"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Sheet</span>
@@ -1930,8 +1927,8 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             </div>
 
             {/* Printable Trip Manifest Table */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs">
-              <div className="p-4 bg-slate-100 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden shadow-2xs">
+              <div className="p-4 bg-slate-100 dark:bg-[#0B1221]/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
                   <span>Departure: Jalna (4:00 - 5:00 AM)</span>
                   <ArrowRight className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
@@ -1944,7 +1941,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200 dark:border-slate-700">
+                  <thead className="bg-slate-50 dark:bg-[#0B1221]/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="py-2.5 px-3">#</th>
                       <th className="py-2.5 px-3">Parcel ID</th>
@@ -1962,7 +1959,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           {idx + 1}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="font-mono font-black text-[#0038BD] dark:text-blue-300">
+                          <span className="font-mono font-bold text-[#0B3D91] dark:text-blue-300">
                             {parcel.id}
                           </span>
                           <span className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
@@ -1980,7 +1977,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           </span>
                         </td>
                         <td className="py-3 px-3 font-mono">
-                          <a href={`tel:${parcel.receiverPhone}`} className="text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white hover:underline">
+                          <a href={`tel:${parcel.receiverPhone}`} className="text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white hover:underline">
                             {parcel.receiverPhone || 'N/A'}
                           </a>
                         </td>
@@ -1996,7 +1993,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           {parcel.paymentStatus === 'collected' ? (
                             <span className="text-emerald-700 dark:text-emerald-400">PAID (₹{parcel.fare})</span>
                           ) : (
-                            <span className="text-amber-700 dark:text-amber-400 font-black">₹{parcel.fare} COD</span>
+                            <span className="text-amber-700 dark:text-[#FBBF24] font-bold">₹{parcel.fare} COD</span>
                           )}
                         </td>
                         <td className="py-3 px-3">
@@ -2020,28 +2017,28 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             data-modal-scroll="true"
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <Users className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                   <span>Registered Accounts &amp; Dispatch Staff Roles</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Grant Team permission to drivers or dispatch coordinators so they can update parcel delivery statuses.
                 </p>
               </div>
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#0B1221] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
                 {managedUsers.length} Registered Accounts
               </span>
             </div>
 
             {loadingUsers ? (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0B3D91]" />
                 <span>Loading registered accounts...</span>
               </div>
             ) : managedUsers.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700">
                 No registered customer accounts yet.
               </div>
             ) : (
@@ -2051,7 +2048,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   return (
                     <div
                       key={u.id}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 rounded-lg bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -2070,7 +2067,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             {u.role}
                           </span>
                           {isSelf && (
-                            <span className="text-[10px] font-semibold text-[#0038BD] dark:text-blue-300">
+                            <span className="text-[10px] font-semibold text-[#0B3D91] dark:text-blue-300">
                               (Current Session)
                             </span>
                           )}
@@ -2088,7 +2085,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           disabled={isSelf || updatingRoleUid === u.id}
                           onChange={(e) => handleRoleChange(u, e.target.value as UserRole)}
                           aria-label={`Access role for ${u.name}`}
-                          className="text-xs font-bold rounded-xl px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 disabled:opacity-60 min-h-[38px] cursor-pointer"
+                          className="text-xs font-bold rounded-xl px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#0B1221] text-slate-800 dark:text-slate-100 disabled:opacity-60 min-h-[38px] cursor-pointer"
                         >
                           <option value="customer">Customer</option>
                           <option value="team">Dispatch Team</option>
@@ -2110,9 +2107,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
           >
             {/* Date Selector */}
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                <Calendar className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                 <span className="font-bold text-slate-900 dark:text-slate-100">
                   Pickup Date
                 </span>
@@ -2125,7 +2122,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   setPickupDate(nextDate);
                   loadPickupData(nextDate);
                 }}
-                className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
               />
               <span className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
                 <span>Jalna 4:00-5:00 AM</span>
@@ -2149,42 +2146,42 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {pickupLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0B3D91]" />
                 <span>Loading pickup list...</span>
               </div>
             )}
 
             {/* Daily Pickup Summary */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">
                   Scheduled for Today
                 </span>
-                <span className="text-xl font-black text-[#0038BD] dark:text-blue-400">
+                <span className="text-xl font-bold text-[#0B3D91] dark:text-blue-400">
                   {dailyPickupParcels.length}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">
                   Collected
                 </span>
-                <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">
+                <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
                   {dailyPickupParcels.filter((p) => p.collectionStatus === 'collected').length}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">
                   Pending Collection
                 </span>
-                <span className="text-xl font-black text-amber-600 dark:text-amber-400">
+                <span className="text-xl font-bold text-[#9A5200] dark:text-[#FBBF24]">
                   {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length}
                 </span>
               </div>
-              <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">
                   Failed / Rescheduled
                 </span>
-                <span className="text-xl font-black text-rose-600 dark:text-rose-400">
+                <span className="text-xl font-bold text-rose-600 dark:text-rose-400">
                   {dailyPickupParcels.filter((p) => p.collectionStatus === 'failed' || p.collectionStatus === 'rescheduled').length}
                 </span>
               </div>
@@ -2192,9 +2189,9 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {/* Warning for outstanding collections */}
             {dailyPickupParcels.filter((p) => p.collectionStatus === 'pending').length > 0 && (
-              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
+              <div className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs animate-in fade-in duration-150">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#EF8E01] text-[#060B16] flex items-center justify-center shrink-0">
                     <AlertCircle className="w-4 h-4" />
                   </div>
                   <div>
@@ -2212,7 +2209,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             {/* Daily Pickup List */}
             <div className="space-y-3">
               {dailyPickupParcels.length === 0 && !pickupLoading ? (
-                <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+                <div className="text-center py-12 px-4 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                   <Truck className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                   <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
                     No parcels scheduled for pickup on {pickupDate}
@@ -2230,7 +2227,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   return (
                     <div
                       key={parcel.id}
-                      className={`bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all ${
+                      className={`bg-white dark:bg-[#081226] rounded-lg border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all ${
                         isCollected
                           ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/10'
                           : isFailed
@@ -2241,7 +2238,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       {/* Header: Tracking ID, Route, Status */}
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-black text-xs sm:text-sm text-[#0038BD] dark:text-blue-300">
+                          <span className="font-mono font-bold text-xs sm:text-sm text-[#0B3D91] dark:text-blue-300">
                             {parcel.id}
                           </span>
                           <button
@@ -2274,7 +2271,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
                       {/* Sender & Receiver */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50 dark:border-slate-700/50">
                           <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Sender</span>
                           <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {parcel.senderName}
@@ -2283,7 +2280,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             {parcel.senderBusiness || parcel.pickupAddress}
                           </span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50 dark:border-slate-700/50">
                           <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Receiver</span>
                           <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {parcel.receiverName}
@@ -2296,7 +2293,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
                       {/* Item & Payment */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50 dark:border-slate-700/50">
                           <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Item</span>
                           <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                             {parcel.parcelType}
@@ -2305,14 +2302,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             {parcel.weightCategory}
                           </span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50 dark:border-slate-700/50">
                           <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Charge</span>
                           <span className="text-sm font-bold text-slate-900 dark:text-slate-100">₹{parcel.fare}</span>
                           <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                             {parcel.paymentStatus === 'collected' ? 'Paid' : 'COD'}
                           </span>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50 dark:border-slate-700/50">
+                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50 dark:border-slate-700/50">
                           <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Delivery Window</span>
                           <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
                             {parcel.deliverySlot}
@@ -2380,7 +2377,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                               value={failureReasonInput}
                               onChange={(e) => setFailureReasonInput(e.target.value)}
                               placeholder="Enter reason for collection failure"
-                              className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                              className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                             />
                             <div className="flex items-center gap-2">
                               <button
@@ -2406,12 +2403,12 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         )}
 
                         {rescheduleParcelId === parcel.id && (
-                          <div className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                          <div className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-[#0C1426]/80 border border-slate-200 dark:border-slate-700">
                             <input
                               type="date"
                               value={rescheduleDateInput}
                               onChange={(e) => setRescheduleDateInput(e.target.value)}
-                              className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                              className="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                             />
                             <div className="flex items-center gap-2">
                               <button
@@ -2421,7 +2418,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                                   setRescheduleParcelId(null);
                                 }}
                                 disabled={!rescheduleDateInput || schedulingId === parcel.id}
-                                className="px-3 py-2 rounded-lg bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer disabled:opacity-50 min-h-[40px]"
+                                className="px-3 py-2 rounded-lg bg-[#0B3D91] hover:bg-[#082F70] text-white text-xs font-bold cursor-pointer disabled:opacity-50 min-h-[40px]"
                               >
                                 Save Date
                               </button>
@@ -2449,10 +2446,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             data-modal-scroll="true"
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
           >
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <AlertCircle className="w-4 h-4 text-[#9A5200] dark:text-[#FBBF24]" />
                   <span>Pending Approval Requests</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -2494,7 +2491,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             </div>
 
             {pendingApprovalParcels.length === 0 && (
-              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <div className="text-center py-12 px-4 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <Package className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                 <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
                   No Pending Approval Requests
@@ -2516,11 +2513,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               return (
               <div
                 key={parcel.id}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all"
+                className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200/90 dark:border-slate-700 p-4 shadow-2xs transition-all"
               >
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-xs text-[#0038BD] dark:text-blue-300">
+                    <span className="font-mono font-bold text-xs text-[#0B3D91] dark:text-blue-300">
                       {parcel.id}
                     </span>
                     <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 text-[10px] font-bold">
@@ -2539,7 +2536,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Sender</span>
                     <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {parcel.senderName}
@@ -2548,7 +2545,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                       {parcel.senderPhone}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Receiver</span>
                     <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {parcel.receiverName}
@@ -2560,19 +2557,19 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Item</span>
                     <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {parcel.parcelType}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Weight</span>
                     <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                       {parcel.weightCategory}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100/50">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0C1426]/50 border border-slate-100/50">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block mb-1">Manual Price (INR)</span>
                     <input
                       type="number"
@@ -2587,7 +2584,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           },
                         }))
                       }
-                      className="w-full h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                      className="w-full h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
                     />
                   </div>
                 </div>
@@ -2606,12 +2603,12 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                           },
                         }))
                       }
-                      className="flex-1 h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                      className="flex-1 h-11 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
                     />
                     <button
                       onClick={() => handleApproveParcel(parcel.id, editState.collectionDate, validFare)}
                       disabled={approvingId === parcel.id}
-                      className="flex-1 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
+                      className="flex-1 py-2 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 min-h-[44px]"
                     >
                       {approvingId === parcel.id ? (
                         <RefreshCw className="w-3 h-3 animate-spin" />
@@ -2644,7 +2641,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                         value={rejectionReasonInput}
                         onChange={(e) => setRejectionReasonInput(e.target.value)}
                         placeholder="Enter rejection reason"
-                        className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                        className="flex-1 h-10 px-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                       />
                       <div className="flex items-center gap-2">
                         <button
@@ -2679,7 +2676,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             data-modal-scroll="true"
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
           >
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-[#EF8E01]" />
@@ -2698,7 +2695,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     setFinancialReportDate(nextDate);
                     loadFinancialData(nextDate, financialMonth);
                   }}
-                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
                 />
                 <input
                   type="month"
@@ -2708,7 +2705,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     setFinancialMonth(nextMonth);
                     loadFinancialData(financialReportDate, nextMonth);
                   }}
-                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0038BD]"
+                  className="h-10 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B3D91]"
                 />
               </div>
             </div>
@@ -2728,34 +2725,34 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {financialLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0B3D91]" />
                 <span>Loading financial data...</span>
               </div>
             )}
 
             {/* Daily Report */}
             {dailyReport && (
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-slate-900 dark:text-slate-100">Daily Collection: {dailyReport.date}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">Asia/Kolkata</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Delivered</span>
-                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">{dailyReport.parcelsDelivered}</span>
+                    <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{dailyReport.parcelsDelivered}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Expected</span>
-                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">₹{dailyReport.totalExpected}</span>
+                    <span className="text-xl font-bold text-slate-900 dark:text-slate-100">₹{dailyReport.totalExpected}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Collected</span>
-                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">₹{dailyReport.totalCollected}</span>
+                    <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">₹{dailyReport.totalCollected}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Outstanding</span>
-                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{dailyReport.totalUnpaid}</span>
+                    <span className="text-xl font-bold text-[#9A5200] dark:text-[#FBBF24]">₹{dailyReport.totalUnpaid}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs mt-2">
@@ -2770,26 +2767,26 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {/* Monthly Report */}
             {monthlyReport && (
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-slate-900 dark:text-slate-100">Monthly Summary: {monthlyReport.month}</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Bookings</span>
-                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">{monthlyReport.totalBookings}</span>
+                    <span className="text-xl font-bold text-slate-900 dark:text-slate-100">{monthlyReport.totalBookings}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Charges</span>
-                    <span className="text-xl font-black text-slate-900 dark:text-slate-100">₹{monthlyReport.totalCharges}</span>
+                    <span className="text-xl font-bold text-slate-900 dark:text-slate-100">₹{monthlyReport.totalCharges}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Received</span>
-                    <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">₹{monthlyReport.totalReceived}</span>
+                    <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">₹{monthlyReport.totalReceived}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="p-3 rounded-xl bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700">
                     <span className="text-slate-400 font-bold uppercase text-[9px] block">Pending</span>
-                    <span className="text-xl font-black text-amber-600 dark:text-amber-400">₹{monthlyReport.totalOutstanding ?? monthlyReport.pendingReceiverPayments ?? 0}</span>
+                    <span className="text-xl font-bold text-[#9A5200] dark:text-[#FBBF24]">₹{monthlyReport.totalOutstanding ?? monthlyReport.pendingReceiverPayments ?? 0}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-xs mt-2">
@@ -2803,11 +2800,11 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             )}
 
             {/* Vendor Report */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 p-4">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3">Vendor-Wise Activity</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px] border-b border-slate-200 dark:border-slate-700">
+                  <thead className="bg-slate-50 dark:bg-[#0B1221]/60 text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px] border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="py-2 px-3">Business</th>
                       <th className="py-2 px-3">Parcels</th>
@@ -2837,10 +2834,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             data-modal-scroll="true"
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
           >
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <UserIcon className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <UserIcon className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                   <span>Saved Receivers (Business Address Book)</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -2849,7 +2846,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
               <button
                 onClick={() => setShowAddReceiverForm((prev) => !prev)}
-                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
+                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{showAddReceiverForm ? 'Close Form' : 'Add Receiver'}</span>
@@ -2883,7 +2880,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   });
                   setShowAddReceiverForm(false);
                 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+                className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
               >
                 <input
                   type="text"
@@ -2891,7 +2888,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   value={newReceiverForm.receiverName}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, receiverName: e.target.value }))}
                   placeholder="Receiver full name *"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="tel"
@@ -2899,14 +2896,14 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   value={newReceiverForm.receiverPhone}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, receiverPhone: e.target.value }))}
                   placeholder="Receiver phone *"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
                   value={newReceiverForm.businessName || ''}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, businessName: e.target.value }))}
                   placeholder="Business or shop name (optional)"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
@@ -2914,7 +2911,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   value={newReceiverForm.location}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, location: e.target.value }))}
                   placeholder="Village / City *"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
@@ -2922,21 +2919,21 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   value={newReceiverForm.address}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, address: e.target.value }))}
                   placeholder="Delivery address *"
-                  className="sm:col-span-2 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="sm:col-span-2 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
                   value={newReceiverForm.pincode || ''}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, pincode: e.target.value }))}
                   placeholder="PIN code (optional)"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
                   value={newReceiverForm.notes || ''}
                   onChange={(e) => setNewReceiverForm((p) => ({ ...p, notes: e.target.value }))}
                   placeholder="Notes (optional)"
-                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <div className="sm:col-span-2 flex justify-end gap-2">
                   <button
@@ -2948,7 +2945,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer min-h-[44px]"
+                    className="px-4 py-2 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] text-white text-xs font-bold cursor-pointer min-h-[44px]"
                   >
                     Save Receiver
                   </button>
@@ -2958,13 +2955,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
 
             {contactsLoading && (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-[#0038BD]" />
+                <RefreshCw className="w-4 h-4 animate-spin text-[#0B3D91]" />
                 <span>Loading saved receivers...</span>
               </div>
             )}
 
             {savedReceivers.length === 0 && !contactsLoading ? (
-              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <div className="text-center py-12 px-4 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <UserIcon className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                 <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
                   No Saved Receivers Yet
@@ -2978,7 +2975,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 {savedReceivers.map((r) => (
                   <div
                     key={r.id}
-                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -2994,7 +2991,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                     <div className="flex items-center gap-2 shrink-0">
                       <a
                         href={`tel:${r.receiverPhone}`}
-                        className="text-xs font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-200"
+                        className="text-xs font-bold text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200"
                       >
                         {r.receiverPhone}
                       </a>
@@ -3034,10 +3031,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             data-modal-scroll="true"
             className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5"
           >
-            <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-[#0038BD] dark:text-blue-400" />
+                  <Building2 className="w-4 h-4 text-[#0B3D91] dark:text-blue-400" />
                   <span>Business Categories</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -3046,7 +3043,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               </div>
               <button
                 onClick={() => setShowAddCategoryForm((prev) => !prev)}
-                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
+                className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer min-h-[44px]"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{showAddCategoryForm ? 'Close Form' : 'Add Category'}</span>
@@ -3067,7 +3064,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   setNewCategoryDescription('');
                   setShowAddCategoryForm(false);
                 }}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row gap-3"
+                className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row gap-3"
               >
                 <input
                   type="text"
@@ -3075,18 +3072,18 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   placeholder="Category name *"
-                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <input
                   type="text"
                   value={newCategoryDescription}
                   onChange={(e) => setNewCategoryDescription(e.target.value)}
                   placeholder="Description (optional)"
-                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100"
+                  className="flex-1 h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#0B1221] text-xs text-slate-900 dark:text-slate-100"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] text-white text-xs font-bold cursor-pointer min-h-[44px]"
+                  className="px-4 py-2 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] text-white text-xs font-bold cursor-pointer min-h-[44px]"
                 >
                   Create Category
                 </button>
@@ -3094,7 +3091,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
             )}
 
             {businessCategories.length === 0 ? (
-              <div className="text-center py-12 px-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xs">
+              <div className="text-center py-12 px-4 bg-white dark:bg-[#081226] rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <Building2 className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                 <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">
                   No Business Categories Yet
@@ -3108,7 +3105,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 {businessCategories.map((c) => (
                   <div
                     key={c.id}
-                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#081226] rounded-lg border border-slate-200/90 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <span className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -3137,10 +3134,10 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                             toast.error(err?.message || 'Could not update category.');
                           }
                         }}
-                        className="p-2 rounded-xl text-[#0038BD] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                        className="p-2 rounded-xl text-[#0B3D91] dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 cursor-pointer transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
                         title="Toggle active status"
                       >
-                        {c.isActive ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
+                        {c.isActive ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-[#9A5200] dark:text-[#FBBF24]" />}
                       </button>
                       {confirmDeleteCategoryId === c.id ? (
                         <div className="flex items-center gap-1.5">
@@ -3183,7 +3180,7 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
           </div>
         )}
         {/* Footer info & Controls */}
-        <div className="p-3 sm:p-4 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shrink-0">
+        <div className="p-3 sm:p-4 bg-slate-50 dark:bg-[#0B1221] border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-300 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             <span>Fleet: Mahindra Maxximo MH21 V 6370</span>
             <span aria-hidden="true">|</span>
@@ -3202,13 +3199,13 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
                 onClose();
                 onOpenBooking();
               }}
-              className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] text-slate-950 hover:text-slate-950 active:text-slate-950 font-bold text-xs transition-colors cursor-pointer min-h-[44px]"
+              className="px-4 py-2 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-xs transition-colors cursor-pointer min-h-[44px]"
             >
               + Create Booking
             </button>
             <button
               onClick={onClose}
-              className="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 active:bg-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 dark:active:bg-slate-600 text-slate-800 hover:text-slate-950 active:text-slate-950 dark:text-slate-200 dark:hover:text-white dark:active:text-white text-xs font-bold transition-colors cursor-pointer min-h-[44px]"
+              className="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 active:bg-slate-400 dark:bg-[#081226] dark:hover:bg-slate-700 dark:active:bg-slate-600 text-slate-800 hover:text-slate-950 active:text-slate-950 dark:text-slate-200 dark:hover:text-white dark:active:text-white text-xs font-bold transition-colors cursor-pointer min-h-[44px]"
             >
               Close
             </button>

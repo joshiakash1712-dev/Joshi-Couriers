@@ -281,7 +281,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 overflow-hidden overscroll-none touch-none bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 min-h-[100dvh]"
+          className="fixed inset-0 z-50 overflow-hidden overscroll-none touch-none bg-[#040812]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 min-h-[100dvh]"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -295,25 +295,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Book Parcel Pickup"
-            className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90dvh] touch-auto"
+            className="relative w-full max-w-xl bg-white dark:bg-[#0B1221] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden flex flex-col max-h-[90dvh] touch-auto"
           >
             
             {/* Modal Header */}
-            <div className="bg-[#0038BD] text-white p-5 sm:p-6 relative shrink-0">
+            <div className="bg-[#081226] border-b border-white/10 text-white p-5 sm:p-6 relative shrink-0">
               <button
                 onClick={onClose}
-                className="absolute top-4 right-4 text-white/90 hover:text-white active:text-white p-2 rounded-full hover:bg-white/15 active:bg-white/25 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                className="absolute top-4 right-4 text-slate-300 hover:text-white active:text-white p-2 rounded-lg hover:bg-white/10 active:bg-white/20 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
               </button>
 
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider mb-1">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24] uppercase tracking-wider mb-1">
                 <Package className="w-4 h-4" />
                 <span>Next-Morning Corridor Booking</span>
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-white">Book a Pickup</h3>
-              <p className="text-xs sm:text-sm text-blue-100 mt-1">
+              <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">Book a Pickup</h3>
+              <p className="text-xs sm:text-sm text-slate-300 mt-1">
                 Confirm {CORRIDOR_FACTS.bookingCutoff.toLowerCase()} in Jalna for morning delivery ({CORRIDOR_FACTS.deliveryWindow}) • Courier Fee via Cash / UPI on Delivery
               </p>
             </div>
@@ -329,40 +329,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   data-modal-scroll="true"
                   className="p-6 sm:p-8 text-center space-y-4 flex-1 overflow-y-auto overscroll-contain"
                 >
-                  <div className="relative w-20 h-20 mx-auto flex items-center justify-center">
-                    <motion.div
-                      initial={{ scale: 0.8, opacity: 0.5 }}
-                      animate={{ scale: [0.85, 1.35, 1.45], opacity: [0.5, 0.2, 0] }}
-                      transition={{ duration: 1.4, repeat: Infinity, ease: 'easeOut', repeatDelay: 0.8 }}
-                      className="absolute inset-0 bg-emerald-400 rounded-full pointer-events-none"
-                    />
-                    <motion.div 
-                      initial={{ scale: 0, rotate: -25 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.08 }}
-                      className="w-16 h-16 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center shadow-xs relative z-10"
-                    >
-                      <CheckCircle2 className="w-8 h-8" />
-                    </motion.div>
-                  </div>
+                  <motion.div 
+                    initial={{ scale: 0.85 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                    className="w-16 h-16 mx-auto bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center shadow-xs"
+                  >
+                    <CheckCircle2 className="w-8 h-8" />
+                  </motion.div>
                   
                   <div>
-                    <div className="inline-flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/60 text-[#0038BD] dark:text-blue-300 px-3.5 py-1 rounded-full text-xs font-mono font-bold mb-2 border border-blue-100 dark:border-blue-800 shadow-2xs">
-                      <Package className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400" />
+                    <div className="inline-flex items-center gap-1.5 bg-blue-50 dark:bg-[#0B3D91]/30 text-[#0B3D91] dark:text-blue-200 px-3.5 py-1 rounded-lg text-xs font-mono font-bold mb-2 border border-blue-200/80 dark:border-blue-500/30 shadow-2xs">
+                      <Package className="w-3.5 h-3.5 text-[#0B3D91] dark:text-[#FBBF24]" />
                       <span>Tracking ID: {createdParcelId || 'JC-REGISTERED'}</span>
                     </div>
-                    <h4 className="text-2xl font-black text-slate-900 dark:text-slate-100">Pickup Request Confirmed</h4>
+                    <h4 className="font-display text-2xl font-bold tracking-tight text-[#0B1324] dark:text-slate-100">Pickup Request Confirmed</h4>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
                       Your shipment record is saved permanently in the corridor database under your account.
                     </p>
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl text-xs text-slate-700 dark:text-slate-300 text-left space-y-2 border border-slate-200 dark:border-slate-700 shadow-2xs">
+                  <div className="bg-[#F6F8FB] dark:bg-[#081226] p-4 rounded-lg text-xs text-slate-700 dark:text-slate-300 text-left space-y-2 border border-slate-200 dark:border-slate-800">
                     <p><strong>Route:</strong> {fromLocation.name} to {toLocation.name} (~{calculateDistance()} km)</p>
                     <p><strong>Delivery Window:</strong> Next Morning {CORRIDOR_FACTS.deliveryWindow} ({CORRIDOR_FACTS.estimatedCompletion})</p>
-                    <p><strong>Sender:</strong> {formData.senderName || 'Customer'} ({formData.senderPhone})</p>
-                    <p><strong>Receiver:</strong> {formData.receiverName || 'Recipient'} ({formData.receiverPhone || 'N/A'})</p>
-                    <p><strong>Courier Delivery Fee:</strong> ₹{getEstimatedFee()} (Cash / UPI on delivery)</p>
+                    <p><strong>Sender:</strong> {formData.senderName || 'Customer'} (<span className="font-mono">{formData.senderPhone}</span>)</p>
+                    <p><strong>Receiver:</strong> {formData.receiverName || 'Recipient'} (<span className="font-mono">{formData.receiverPhone || 'N/A'}</span>)</p>
+                    <p><strong>Courier Delivery Fee:</strong> <span className="font-mono font-bold text-[#0B1324] dark:text-white">₹{getEstimatedFee()}</span> (Cash / UPI on delivery)</p>
                   </div>
 
                   <div className="flex flex-col gap-2.5 pt-2">
@@ -370,7 +362,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       href={generateWhatsAppUrl(createdParcelId)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-3 px-4 text-xs font-bold text-white hover:text-white active:text-white bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 rounded-xl flex items-center justify-center gap-2 shadow-xs transition-colors min-h-[44px]"
+                      className="w-full py-3 px-4 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 rounded-lg flex items-center justify-center gap-2 shadow-xs transition-colors min-h-[44px]"
                     >
                       <MessageCircle className="w-4 h-4" />
                       <span>Send Dispatch Copy on WhatsApp</span>
@@ -385,7 +377,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             onClose();
                             onViewMyParcels();
                           }}
-                          className="w-full py-3 px-4 text-xs font-bold text-white hover:text-white active:text-white bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-colors min-h-[44px] cursor-pointer"
+                          className="w-full py-3 px-4 text-xs font-bold text-white bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] rounded-lg flex items-center justify-center gap-1.5 shadow-xs transition-colors min-h-[44px] cursor-pointer"
                         >
                           <Package className="w-4 h-4" />
                           <span>View in My Parcels</span>
@@ -397,10 +389,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           setSubmitted(false);
                           onClose();
                         }}
-                        className={`w-full py-3 px-4 text-xs font-bold rounded-xl transition-colors min-h-[44px] cursor-pointer ${
+                        className={`w-full py-3 px-4 text-xs font-bold rounded-lg transition-colors min-h-[44px] cursor-pointer ${
                           onViewMyParcels 
-                            ? 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 active:bg-slate-300 dark:active:bg-slate-600' 
-                            : 'text-white hover:text-white active:text-white bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070]'
+                            ? 'text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#0C1426] hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80' 
+                            : 'text-[#060B16] bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200]'
                         }`}
                       >
                         Done
@@ -421,7 +413,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 >
                   {/* Authentication Gate Banner when Signed Out */}
                   {!currentUser && (
-                    <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/70 space-y-3 text-xs">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/70 space-y-3 text-xs">
                       <div className="flex items-start gap-2.5">
                         <div className="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
                           <Lock className="w-4 h-4" />
@@ -440,7 +432,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           type="button"
                           onClick={handleQuickGoogleSignIn}
                           disabled={isSigningIn}
-                          className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-900 dark:text-white hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white border border-slate-300 dark:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-2xs cursor-pointer min-h-[40px] transition-colors disabled:opacity-60"
+                          className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#081226] hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-900 dark:text-white hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white border border-slate-300 dark:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-2xs cursor-pointer min-h-[40px] transition-colors disabled:opacity-60"
                         >
                           {isSigningIn ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                           <span>{isSigningIn ? 'Connecting Google...' : 'Continue with Google'}</span>
@@ -449,7 +441,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <button
                             type="button"
                             onClick={onOpenAuth}
-                            className="px-3.5 py-2 rounded-xl bg-[#0038BD] hover:bg-[#002d99] active:bg-[#002070] text-white hover:text-white active:text-white font-bold text-xs cursor-pointer min-h-[40px] transition-colors"
+                            className="px-3.5 py-2 rounded-xl bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white font-bold text-xs cursor-pointer min-h-[40px] transition-colors"
                           >
                             Sign In with Email
                           </button>
@@ -459,19 +451,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   )}
 
                   {/* Location Selector (From -> To with swap) */}
-                  <div className="bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="bg-slate-50 dark:bg-[#0C1426]/60 p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                        <Navigation className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400" />
+                        <Navigation className="w-3.5 h-3.5 text-[#0B3D91] dark:text-blue-400" />
                         <span>1. Select Pickup &amp; Delivery Locations</span>
                       </label>
                       <button
                         type="button"
                         onClick={handleSwapLocations}
-                        className="text-[11px] font-bold text-[#0038BD] dark:text-blue-300 hover:text-[#002888] dark:hover:text-blue-100 active:text-[#002070] dark:active:text-white flex items-center gap-1 bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 shadow-2xs hover:bg-blue-50 dark:hover:bg-slate-700 active:bg-blue-100 dark:active:bg-slate-600 transition-colors cursor-pointer shrink-0"
+                        className="text-[11px] font-bold text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-100 active:text-[#062254] dark:active:text-white flex items-center gap-1 bg-white dark:bg-[#081226] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 shadow-2xs hover:bg-blue-50 dark:hover:bg-slate-700 active:bg-blue-100 dark:active:bg-slate-600 transition-colors cursor-pointer shrink-0"
                         title="Swap Pickup and Delivery Locations"
                       >
-                        <ArrowRightLeft className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                        <ArrowRightLeft className="w-3 h-3 text-[#9A5200] dark:text-amber-400" />
                         <span>Swap</span>
                       </button>
                     </div>
@@ -515,8 +507,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             onClick={() => setFormData(prev => ({ ...prev, fromLocationId: pair.from, toLocationId: pair.to }))}
                             className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1 ${
                               formData.fromLocationId === pair.from && formData.toLocationId === pair.to
-                                ? 'bg-[#0038BD] text-white border-[#0038BD] hover:bg-[#002d99] hover:text-white active:bg-[#002070] active:text-white'
-                                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
+                                ? 'bg-[#0B3D91] text-white border-[#0B3D91] hover:bg-[#082F70] hover:text-white active:bg-[#062254] active:text-white'
+                                : 'bg-white dark:bg-[#081226] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white'
                             }`}
                           >
                             <span>{pair.fromLabel}</span>
@@ -529,7 +521,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div className="pt-2 flex items-center justify-between text-[11px] font-medium text-slate-700 dark:text-slate-300 border-t border-slate-200/60 dark:border-slate-700">
                       <span className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-[#0038BD] dark:text-blue-400 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#0B3D91] dark:text-blue-400 shrink-0" />
                         <span><strong>Route:</strong> {fromLocation.name}</span>
                         <ArrowRight className="w-3 h-3 text-[#EF8E01] shrink-0" />
                         <span>{toLocation.name}</span>
@@ -556,7 +548,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder="e.g. Sunil / Anand Medical"
                           value={formData.senderName}
                           onChange={(e) => setFormData({ ...formData, senderName: e.target.value })}
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0038BD] font-medium"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B3D91] font-medium"
                         />
                       </div>
                       <div>
@@ -569,7 +561,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder="e.g. 98220XXXXX"
                           value={formData.senderPhone}
                           onChange={(e) => setFormData({ ...formData, senderPhone: e.target.value })}
-                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0038BD] font-medium"
+                          className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B3D91] font-medium"
                         />
                       </div>
                     </div>
@@ -584,7 +576,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         placeholder={`e.g. Near Bus Stand, Main Market Road, ${fromLocation.name}`}
                         value={formData.pickupAddress}
                         onChange={(e) => setFormData({ ...formData, pickupAddress: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0038BD] font-medium"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B3D91] font-medium"
                       />
                     </div>
                   </div>
@@ -592,7 +584,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* Optional Receiver Info */}
                   <div className="pt-1">
                     <details className="group border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                      <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200 p-3 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white flex items-center justify-between select-none transition-colors">
+                      <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-200 p-3 bg-slate-50 dark:bg-[#0C1426]/80 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white flex items-center justify-between select-none transition-colors">
                         <span>+ Add Receiver Details in {toLocation.name} (Optional)</span>
                         <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-300 group-open:rotate-180 transition-transform shrink-0" />
                       </summary>
@@ -603,14 +595,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             placeholder="Receiver Name"
                             value={formData.receiverName || ''}
                             onChange={(e) => setFormData({ ...formData, receiverName: e.target.value })}
-                            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0038BD]"
+                            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0B3D91]"
                           />
                           <input
                             type="tel"
                             placeholder="Receiver Phone Number"
                             value={formData.receiverPhone || ''}
                             onChange={(e) => setFormData({ ...formData, receiverPhone: e.target.value })}
-                            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0038BD]"
+                            className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0B3D91]"
                           />
                         </div>
                         <input
@@ -618,7 +610,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder={`Receiver Address / Shop / Phata in ${toLocation.name}`}
                           value={formData.deliveryAddress || ''}
                           onChange={(e) => setFormData({ ...formData, deliveryAddress: e.target.value })}
-                          className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0038BD]"
+                          className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-[#0B3D91]"
                         />
                       </div>
                     </details>
@@ -637,7 +629,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <select
                           value={formData.parcelType}
                           onChange={(e) => setFormData({ ...formData, parcelType: e.target.value })}
-                          className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0038BD] font-medium"
+                          className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B3D91] font-medium"
                         >
                           <option value="Documents / Legal Papers">Documents / Legal Papers</option>
                           <option value="Medicines / Medical Samples">Medicines / Medical Samples</option>
@@ -654,7 +646,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <select
                           value={formData.weightCategory}
                           onChange={(e) => setFormData({ ...formData, weightCategory: e.target.value })}
-                          className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0038BD] font-medium"
+                          className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#081226] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0B3D91] font-medium"
                         >
                           <option value="Under 1 kg (Light)">Under 1 kg (Light)</option>
                           <option value="1 to 3 kg (Medium)">1 to 3 kg (Medium)</option>
@@ -667,22 +659,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   {/* Rate Preview Banner */}
-                  <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
+                  <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/30 rounded-lg border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300">
                       <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       <span className="font-bold">Estimated Courier Fee (Up to 25 kg):</span>
                     </div>
-                    <span className="text-base font-black text-emerald-700 dark:text-emerald-300 tabular-nums">₹{getEstimatedFee()}</span>
+                    <span className="text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">₹{getEstimatedFee()}</span>
                   </div>
 
                   {/* Pre-Submit Summary & Packaging Clarity */}
-                  <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-100 dark:border-blue-900/50 space-y-2 text-xs text-[#0038BD] dark:text-blue-300">
+                  <div className="p-3.5 bg-blue-50/80 dark:bg-blue-950/30 rounded-xl border border-blue-100 dark:border-blue-900/50 space-y-2 text-xs text-[#0B3D91] dark:text-blue-300">
                     <div className="flex flex-wrap items-center justify-between gap-2 font-bold text-slate-900 dark:text-slate-100 border-b border-blue-200/60 dark:border-blue-800/50 pb-2">
                       <span>Summary: {fromLocation.name} to {toLocation.name}</span>
                       <span>Morning Slot {CORRIDOR_FACTS.deliveryWindow} • ₹{getEstimatedFee()}</span>
                     </div>
                     <div className="flex items-center gap-2 font-semibold">
-                      <ShieldCheck className="w-4 h-4 shrink-0 text-[#0038BD] dark:text-blue-400" />
+                      <ShieldCheck className="w-4 h-4 shrink-0 text-[#0B3D91] dark:text-blue-400" />
                       <span>No advance booking fee. Courier charges settled on delivery (Cash / UPI).</span>
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 pl-6">
@@ -705,16 +697,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       type="submit"
                       id="modal-submit-whatsapp"
                       disabled={isSubmitting}
-                      className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl text-sm font-bold text-slate-950 hover:text-slate-950 active:text-slate-950 bg-[#EF8E01] hover:bg-[#d88001] active:bg-[#c77400] shadow-lg shadow-[#EF8E01]/25 transition-all cursor-pointer disabled:opacity-60 min-h-[48px]"
+                      className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-lg text-sm font-bold text-[#060B16] bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] shadow-md shadow-[#EF8E01]/20 transition-colors cursor-pointer disabled:opacity-60 min-h-[48px]"
                     >
                       {isSubmitting ? (
                         <>
-                          <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                          <Loader2 className="w-4 h-4 animate-spin text-[#060B16]" />
                           <span>Saving Pickup Booking...</span>
                         </>
                       ) : (
                         <>
-                          <Package className="w-4 h-4 text-slate-950" />
+                          <Package className="w-4 h-4 text-[#060B16]" />
                           <span>{currentUser ? 'Book a Pickup' : 'Sign In & Book a Pickup'}</span>
                         </>
                       )}
@@ -724,7 +716,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="text-center pt-1">
                     <a
                       href={CORRIDOR_FACTS.phoneHref}
-                      className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-[#002888] dark:hover:text-blue-200 active:text-[#002070] dark:active:text-white inline-flex items-center gap-1.5 transition-colors"
+                      className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5" />
                       <span>Prefer to call directly? {CORRIDOR_FACTS.phoneDisplay}</span>

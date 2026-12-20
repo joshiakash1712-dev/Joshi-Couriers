@@ -90,11 +90,11 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
       case 'info':
       default:
         return {
-          icon: <Package className="w-5 h-5 text-[#0038BD] dark:text-blue-400" />,
-          iconBg: 'bg-[#0038BD]/15 dark:bg-blue-500/15 border-[#0038BD]/30 dark:border-blue-400/30 text-[#0038BD] dark:text-blue-400',
-          accentBorder: 'border-[#0038BD]/30 dark:border-blue-400/30',
-          progressBar: 'bg-[#0038BD] dark:bg-blue-400',
-          glow: 'shadow-[0_12px_40px_rgba(0,56,189,0.18)]',
+          icon: <Package className="w-5 h-5 text-blue-300" />,
+          iconBg: 'bg-[#0B3D91]/35 border-blue-400/30 text-blue-300',
+          accentBorder: 'border-blue-400/30',
+          progressBar: 'bg-[#FBBF24]',
+          glow: 'shadow-[0_12px_36px_rgba(6,11,22,0.55)]',
         };
     }
   };
@@ -114,14 +114,14 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
       onBlur={() => setIsPaused(false)}
       role={toast.type === 'error' ? 'alert' : 'status'}
       aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-      className={`pointer-events-auto relative w-full sm:w-[420px] max-w-full overflow-hidden rounded-2xl bg-slate-900/95 dark:bg-slate-900/95 text-white backdrop-blur-2xl border border-white/15 ${theme.glow} transition-all duration-200 select-none`}
+      className={`pointer-events-auto relative w-full sm:w-[420px] max-w-full overflow-hidden rounded-xl bg-[#0B1221]/96 text-white backdrop-blur-xl border border-white/12 ${theme.glow} transition-all duration-200 select-none`}
     >
       {/* Subtle top rim specular highlight */}
-      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
+      <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
 
-      <div className="p-4 sm:p-4.5 flex items-start gap-3.5">
+      <div className="p-4 flex items-start gap-3.5">
         {/* Status Icon Badge */}
-        <div className={`p-2 rounded-xl border shrink-0 flex items-center justify-center ${theme.iconBg}`}>
+        <div className={`p-2 rounded-lg border shrink-0 flex items-center justify-center ${theme.iconBg}`}>
           {theme.icon}
         </div>
 
@@ -141,7 +141,7 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/10">
               {toast.meta.trackingId && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 text-white font-mono text-[11px] font-bold border border-white/10">
-                  <Package className="w-3 h-3 text-[#EF8E01]" />
+                  <Package className="w-3 h-3 text-[#FBBF24]" />
                   <span>{toast.meta.trackingId}</span>
                 </span>
               )}
@@ -167,7 +167,7 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
                   toast.action?.onClick();
                   onDismiss(toast.id);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 active:scale-[0.98] text-white hover:text-white active:text-white text-xs font-semibold transition-all cursor-pointer border border-white/20 shadow-2xs focus:outline-none focus:ring-2 focus:ring-white/40"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] active:scale-[0.98] text-[#060B16] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/60"
               >
                 <span>{toast.action.label}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
