@@ -181,7 +181,7 @@ const SingleToast: React.FC<SingleToastProps> = ({ toast, onDismiss }) => {
           type="button"
           onClick={() => onDismiss(toast.id)}
           aria-label="Dismiss notification"
-          className="shrink-0 p-1.5 rounded-lg text-slate-300 hover:text-white active:text-white hover:bg-white/15 active:bg-white/25 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/30"
+          className="shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white active:text-white hover:bg-white/15 active:bg-white/25 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/30"
         >
           <X className="w-4 h-4" />
         </button>
@@ -204,7 +204,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
   return (
     <div 
       aria-label="Notifications"
-      className="fixed z-[100] bottom-4 inset-x-3 sm:bottom-6 sm:right-6 sm:inset-x-auto flex flex-col items-center sm:items-end gap-2.5 pointer-events-none max-w-full"
+      className="fixed z-[100] bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-3 sm:bottom-6 sm:right-6 sm:inset-x-auto flex flex-col items-center sm:items-end gap-2.5 pointer-events-none max-w-full"
     >
       <AnimatePresence mode="popLayout">
         {toasts.map((toast) => (

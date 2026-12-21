@@ -84,7 +84,7 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
           <div
             role="group"
             aria-label="Filter corridor stops by Taluka"
-            className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start lg:self-end shrink-0"
+            className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start lg:self-end shrink-0 max-w-full overflow-x-auto no-scrollbar"
           >
             {(['all', 'Jalna', 'Partur'] as const).map((taluka) => {
               const active = filterTaluka === taluka;
@@ -93,7 +93,7 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                   key={taluka}
                   type="button"
                   onClick={() => setFilterTaluka(taluka)}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[38px] px-3 sm:px-4 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-white dark:bg-[#17233D] text-[#0B1324] dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1324] dark:hover:text-white'
@@ -234,9 +234,10 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                 onClick={handleSwapRoute}
                 aria-label="Swap pickup and destination locations"
                 title="Swap locations"
-                className="min-h-[46px] min-w-[46px] rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F6F8FB] dark:bg-[#060B16] hover:border-[#0B3D91] dark:hover:border-[#FBBF24] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-full md:w-auto min-h-[44px] sm:min-h-[46px] min-w-[46px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#F6F8FB] dark:bg-[#060B16] hover:border-[#0B3D91] dark:hover:border-[#FBBF24] text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
               >
-                <ArrowRightLeft className="w-4 h-4" />
+                <ArrowRightLeft className="w-4 h-4 rotate-90 md:rotate-0 shrink-0" />
+                <span className="md:hidden text-xs font-semibold ml-1.5">Swap route</span>
               </button>
             </div>
 
@@ -305,9 +306,9 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                 id={`loc-card-${loc.id}`}
                 className={`py-4 sm:py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-center transition-colors ${
                   isPickup
-                    ? 'bg-blue-50/70 dark:bg-blue-950/20 -mx-3 px-3 rounded-lg'
+                    ? 'bg-blue-50/70 dark:bg-blue-950/20 mx-0 px-3 sm:-mx-3 sm:px-3 rounded-lg'
                     : isDestination
-                    ? 'bg-amber-50/70 dark:bg-amber-950/15 -mx-3 px-3 rounded-lg'
+                    ? 'bg-amber-50/70 dark:bg-amber-950/15 mx-0 px-3 sm:-mx-3 sm:px-3 rounded-lg'
                     : ''
                 }`}
               >
@@ -328,7 +329,7 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                   {isHub ? 'Doorstep city hub' : 'Highway checkpoint'}
                 </div>
 
-                <div className="md:col-span-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+                <div className="md:col-span-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 sm:truncate">
                   {loc.popularLandmarks?.slice(0, 2).join(' · ') || loc.serviceSummary}
                 </div>
 
@@ -336,7 +337,7 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                   <button
                     type="button"
                     onClick={() => handleStopSelection(loc)}
-                    className={`min-h-[40px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[44px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                       isPickup
                         ? 'text-[#0B3D91] dark:text-blue-400'
                         : isDestination
@@ -353,7 +354,7 @@ export const CoverageSection: React.FC<CoverageSectionProps> = ({ onOpenBooking 
                     onClick={() =>
                       onOpenBooking(loc.id, loc.id === 'partur' ? 'jalna' : 'partur')
                     }
-                    className="min-h-[40px] inline-flex items-center gap-1 text-[#0B3D91] dark:text-[#FBBF24] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] inline-flex items-center gap-1 text-[#0B3D91] dark:text-[#FBBF24] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap"
                   >
                     <span>Book</span>
                     <ArrowRight className="w-3.5 h-3.5" />

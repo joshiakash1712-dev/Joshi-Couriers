@@ -167,14 +167,14 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
     <div className="relative flex-1 flex flex-col h-full" ref={containerRef}>
       {/* Label with details */}
       <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
-        <label htmlFor={id} className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 whitespace-nowrap">
-          <span>{label}</span>
-          {required && <span className="text-red-500 dark:text-red-400">*</span>}
+        <label htmlFor={id} className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 min-w-0 truncate">
+          <span className="truncate">{label}</span>
+          {required && <span className="text-red-500 dark:text-red-400 shrink-0">*</span>}
         </label>
         {sublabel ? (
-          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap">{sublabel}</span>
+          <span className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap shrink-0">{sublabel}</span>
         ) : (
-          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold whitespace-nowrap shrink-0">
+          <span className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-semibold whitespace-nowrap shrink-0">
             {currentLocation.taluka} • {currentLocation.distanceKm} km
           </span>
         )}
@@ -272,7 +272,7 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white transition-colors cursor-pointer"
+                  className="absolute right-1.5 min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white transition-colors cursor-pointer"
                   aria-label="Clear search"
                 >
                   <X className="w-4 h-4" />
@@ -297,7 +297,7 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
                       setSelectedTaluka(t);
                       setHighlightedIndex(0);
                     }}
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors touch-manipulation min-h-[32px] flex items-center gap-1 cursor-pointer ${
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap transition-colors touch-manipulation min-h-[38px] sm:min-h-[32px] flex items-center gap-1 cursor-pointer ${
                       isActive
                         ? 'bg-[#0B3D91] text-white hover:bg-[#082F70] shadow-2xs'
                         : 'bg-white dark:bg-[#0C1426] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80'
@@ -322,7 +322,7 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
             ref={listboxRef}
             role="listbox"
             id={`listbox-${triggerId}`}
-            className="max-h-72 sm:max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60 p-1.5 overscroll-contain focus:outline-none"
+            className="max-h-[42dvh] sm:max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/60 p-1.5 overscroll-contain focus:outline-none"
           >
             {filteredLocations.length === 0 ? (
               <li className="py-8 px-4 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">

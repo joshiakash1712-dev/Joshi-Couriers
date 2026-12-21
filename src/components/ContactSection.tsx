@@ -31,11 +31,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={onOpenBooking}
-                className="group hover-gleam min-h-[50px] px-7 py-3 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] text-[#060B16] text-sm sm:text-base font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                className="group hover-gleam min-h-[50px] px-7 py-3 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] text-[#060B16] text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Book a Pickup</span>
                 <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" />
@@ -48,7 +48,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
                 target="_blank"
                 rel="noopener noreferrer"
                 id="contact-section-whatsapp-btn"
-                className="min-h-[50px] px-6 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0C1426] hover:border-emerald-600 text-[#0B1324] dark:text-white text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                className="min-h-[50px] px-6 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0C1426] hover:border-emerald-600 text-[#0B1324] dark:text-white text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>WhatsApp</span>
@@ -56,7 +56,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
 
               <a
                 href={CORRIDOR_FACTS.phoneHref}
-                className="min-h-[50px] px-5 py-3 text-sm sm:text-base font-semibold text-[#0B3D91] dark:text-blue-400 hover:underline underline-offset-4 inline-flex items-center gap-2 whitespace-nowrap tabular-nums"
+                className="min-h-[50px] px-5 py-3 text-sm sm:text-base font-semibold text-[#0B3D91] dark:text-blue-400 hover:underline underline-offset-4 inline-flex items-center justify-center gap-2 whitespace-nowrap tabular-nums"
               >
                 <Phone className="w-4 h-4" />
                 <span>{CORRIDOR_FACTS.phoneDisplay}</span>
@@ -66,41 +66,41 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ onOpenBooking })
 
           <div className="lg:col-span-5 divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800 text-sm">
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Phone &amp; WhatsApp</span>
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Phone &amp; WhatsApp</span>
               <a
                 href={CORRIDOR_FACTS.phoneHref}
-                className="font-mono font-semibold text-[#0B1324] dark:text-white hover:text-[#0B3D91] dark:hover:text-[#FBBF24] tabular-nums"
+                className="font-mono font-semibold text-[#0B1324] dark:text-white hover:text-[#0B3D91] dark:hover:text-[#FBBF24] tabular-nums text-right min-w-0"
               >
                 {CORRIDOR_FACTS.phoneDisplay}
               </a>
             </div>
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Operators</span>
-              <span className="font-medium text-[#0B1324] dark:text-white text-right">
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Operators</span>
+              <span className="font-medium text-[#0B1324] dark:text-white text-right min-w-0">
                 {CORRIDOR_FACTS.teamNames}
               </span>
             </div>
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Pickup cutoff</span>
-              <span className="font-mono font-medium text-[#0B1324] dark:text-white tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Pickup cutoff</span>
+              <span className="font-mono font-medium text-[#0B1324] dark:text-white tabular-nums text-right min-w-0">
                 {CORRIDOR_FACTS.bookingCutoff}
               </span>
             </div>
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Delivery window</span>
-              <span className="font-mono font-medium text-[#0B1324] dark:text-white tabular-nums">
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Delivery window</span>
+              <span className="font-mono font-medium text-[#0B1324] dark:text-white tabular-nums text-right min-w-0">
                 {CORRIDOR_FACTS.deliveryWindow}
               </span>
             </div>
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Corridor</span>
-              <span className="font-medium text-[#0B1324] dark:text-white text-right">
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Corridor</span>
+              <span className="font-medium text-[#0B1324] dark:text-white text-right min-w-0">
                 Jalna to Partur ({CORRIDOR_FACTS.highway}, {CORRIDOR_FACTS.distanceKm} km)
               </span>
             </div>
             <div className="py-4 flex items-baseline justify-between gap-4">
-              <span className="text-slate-500 dark:text-slate-400">Support channels</span>
-              <span className="text-slate-700 dark:text-slate-300 text-right">
+              <span className="text-slate-500 dark:text-slate-400 shrink-0">Support channels</span>
+              <span className="text-slate-700 dark:text-slate-300 text-right min-w-0">
                 Phone &amp; WhatsApp only
               </span>
             </div>

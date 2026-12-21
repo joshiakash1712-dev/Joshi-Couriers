@@ -204,13 +204,13 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
   return (
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#040812]/80 backdrop-blur-sm overflow-hidden overscroll-none touch-none min-h-[100dvh]"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-[#040812]/80 backdrop-blur-sm overflow-hidden overscroll-none touch-none min-h-[100dvh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div 
-        className="relative w-full max-w-4xl bg-white dark:bg-[#0B1221] rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden max-h-[90dvh] flex flex-col touch-auto animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-4xl bg-white dark:bg-[#0B1221] rounded-t-2xl sm:rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800/90 overflow-hidden max-h-[94dvh] sm:max-h-[90dvh] flex flex-col touch-auto animate-in fade-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
       >
@@ -219,7 +219,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
           <button 
             onClick={onClose}
             aria-label="Close modal"
-            className="absolute top-4 right-4 w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 flex items-center justify-center transition-colors text-slate-300 hover:text-white cursor-pointer"
+            className="absolute top-3.5 right-3.5 w-11 h-11 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 flex items-center justify-center transition-colors text-slate-300 hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -261,106 +261,111 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
           </div>
         </div>
 
-        {/* Quick User State Strip */}
-        <div className="bg-[#F6F8FB] dark:bg-[#060B16] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 shrink-0 flex flex-wrap items-center justify-between gap-2">
-          {currentUser ? (
-            <div className="flex items-center gap-4 text-xs">
-              <span className="text-slate-600 dark:text-slate-400 font-medium inline-flex items-center gap-1.5">
-                <Phone className="w-3.5 h-3.5 text-[#0B3D91] dark:text-[#FBBF24]" />
-                <span>Phone: <strong className="font-mono text-[#0B1324] dark:text-slate-100">{currentUser.phone}</strong></span>
-              </span>
-              <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
-              <span className="text-slate-600 dark:text-slate-400 font-medium hidden sm:inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#EF8E01]" />
-                <span>Default Pickup: <strong className="text-[#0B1324] dark:text-slate-100">{currentUser.defaultAddress}</strong></span>
-              </span>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between w-full">
-              <span className="text-xs text-slate-700 dark:text-slate-300">
-                Sign in with Google or Email to check your sender and receiver parcel statuses.
-              </span>
-              <button
-                onClick={onOpenAuth}
-                className="text-xs font-bold text-[#0B3D91] dark:text-[#FBBF24] hover:underline cursor-pointer"
-              >
-                Sign In Now
-              </button>
-            </div>
-          )}
-
-          {currentUser && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              {isSupported && (
-                <button
-                  type="button"
-                  onClick={toggleAlerts}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer min-h-[34px] ${
-                    isAlertsActive
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
-                      : 'bg-white dark:bg-[#0C1426] text-[#0B3D91] dark:text-blue-300 border-slate-200 dark:border-slate-700/80 hover:bg-blue-50 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {isAlertsActive ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
-                  <span>
-                    {isAlertsActive
-                      ? 'Browser Alerts On'
-                      : permission === 'denied'
-                      ? 'Alerts Blocked in Browser'
-                      : 'Enable Delivery Alerts'}
-                  </span>
-                </button>
-              )}
-              <button
-                onClick={onOpenAuth}
-                className="text-xs font-bold text-[#0B3D91] dark:text-[#FBBF24] hover:underline cursor-pointer"
-              >
-                Switch Account
-              </button>
-              <span className="text-slate-300 dark:text-slate-700">|</span>
-              <button
-                onClick={logout}
-                className="text-xs font-bold text-red-700 dark:text-red-400 hover:underline cursor-pointer"
-              >
-                Log Out
-              </button>
-            </div>
-          )}
-        </div>
-
         {/* Tab Switcher: Consignments vs Delivery Reports */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1221] px-4 sm:px-6 shrink-0">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1221] px-4 sm:px-6 shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('consignments')}
-            className={`py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
+            className={`py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
               viewMode === 'consignments'
                 ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60 active:bg-slate-100 dark:active:bg-slate-800 active:text-slate-950 dark:active:text-white'
             }`}
           >
-            <Package className="w-4 h-4" />
-            <span>My Consignments ({userParcels.length})</span>
+            <Package className="w-4 h-4 shrink-0" />
+            <span className="sm:hidden">Consignments ({userParcels.length})</span>
+            <span className="hidden sm:inline">My Consignments ({userParcels.length})</span>
           </button>
           
           <button
             type="button"
             onClick={() => setViewMode('reports')}
-            className={`py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors ${
+            className={`py-3 px-3 sm:px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 min-h-[44px] ${
               viewMode === 'reports'
                 ? 'border-[#0B3D91] text-[#0B3D91] dark:text-[#FBBF24] dark:border-[#FBBF24] hover:text-[#082F70] dark:hover:text-blue-200'
                 : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/60 active:bg-slate-100 dark:active:bg-slate-800 active:text-slate-950 dark:active:text-white'
             }`}
           >
-            <BarChart3 className="w-4 h-4 text-[#9A5200] dark:text-[#FBBF24]" />
-            <span>Delivery Reports &amp; Analytics</span>
+            <BarChart3 className="w-4 h-4 text-[#9A5200] dark:text-[#FBBF24] shrink-0" />
+            <span className="sm:hidden">Reports</span>
+            <span className="hidden sm:inline">Delivery Reports &amp; Analytics</span>
           </button>
         </div>
 
         {viewMode === 'consignments' ? (
-          <>
+          <div
+            data-modal-scroll="true"
+            className="flex-1 overflow-y-auto overscroll-contain flex flex-col"
+          >
+            {/* Quick User State Strip */}
+            <div className="bg-[#F6F8FB] dark:bg-[#060B16] border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+              {currentUser ? (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                  <span className="text-slate-600 dark:text-slate-400 font-medium inline-flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#0B3D91] dark:text-[#FBBF24] shrink-0" />
+                    <span>Phone: <strong className="font-mono text-[#0B1324] dark:text-slate-100">{currentUser.phone}</strong></span>
+                  </span>
+                  <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
+                  <span className="text-slate-600 dark:text-slate-400 font-medium hidden sm:inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
+                    <span>Default Pickup: <strong className="text-[#0B1324] dark:text-slate-100">{currentUser.defaultAddress}</strong></span>
+                  </span>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+                  <span className="text-xs text-slate-700 dark:text-slate-300">
+                    Sign in with Google or Email to check your sender and receiver parcel statuses.
+                  </span>
+                  <button
+                    onClick={onOpenAuth}
+                    className="text-xs font-bold text-[#0B3D91] dark:text-[#FBBF24] hover:underline cursor-pointer min-h-[36px] px-1"
+                  >
+                    Sign In Now
+                  </button>
+                </div>
+              )}
+
+              {currentUser && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {isSupported && (
+                    <button
+                      type="button"
+                      onClick={toggleAlerts}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer min-h-[38px] sm:min-h-[34px] ${
+                        isAlertsActive
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
+                          : 'bg-white dark:bg-[#0C1426] text-[#0B3D91] dark:text-blue-300 border-slate-200 dark:border-slate-700/80 hover:bg-blue-50 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {isAlertsActive ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+                      <span>
+                        {isAlertsActive
+                          ? 'Browser Alerts On'
+                          : permission === 'denied'
+                          ? 'Alerts Blocked in Browser'
+                          : 'Enable Delivery Alerts'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    onClick={onOpenAuth}
+                    className="text-xs font-bold text-[#0B3D91] dark:text-[#FBBF24] hover:underline cursor-pointer min-h-[36px] px-1"
+                  >
+                    Switch Account
+                  </button>
+                  <span className="text-slate-300 dark:text-slate-700">|</span>
+                  <button
+                    onClick={logout}
+                    className="text-xs font-bold text-red-700 dark:text-red-400 hover:underline cursor-pointer min-h-[36px] px-1"
+                  >
+                    Log Out
+                  </button>
+                </div>
+              )}
+            </div>
+
             {/* Metrics Grid */}
-            <div className="px-4 sm:px-6 py-4 bg-slate-50 dark:bg-[#0B1221]/80 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50 dark:bg-[#0B1221]/80 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white dark:bg-[#081226] p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Pending / Waiting
@@ -407,21 +412,21 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
             </div>
 
             {/* Search & Filter Controls */}
-            <div className="px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               {/* Search Box */}
               <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   placeholder="Search by Parcel ID (e.g. JC-74891), Receiver, or City..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0B3D91] focus:border-transparent bg-slate-50/50 dark:bg-[#081226] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                  className="w-full pl-9 pr-14 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0B3D91] focus:border-transparent bg-slate-50/50 dark:bg-[#081226] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 min-h-[42px]"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-2 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-bold cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-bold cursor-pointer px-1.5 py-1"
                   >
                     Clear
                   </button>
@@ -429,10 +434,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               </div>
 
               {/* Status Filter Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full w-full sm:w-auto pb-0.5 sm:pb-0">
                 <button
                   onClick={() => setStatusFilter('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                     statusFilter === 'all'
                       ? 'bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white'
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -442,7 +447,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 </button>
                 <button
                   onClick={() => setStatusFilter('pending_approval')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                     statusFilter === 'pending_approval'
                       ? 'bg-amber-700 hover:bg-amber-800 active:bg-amber-900 text-white'
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -452,7 +457,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 </button>
                 <button
                   onClick={() => setStatusFilter('ordered')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                     statusFilter === 'ordered'
                       ? 'bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white'
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -462,7 +467,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 </button>
                 <button
                   onClick={() => setStatusFilter('picked')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                     statusFilter === 'picked'
                       ? 'bg-indigo-700 hover:bg-indigo-800 active:bg-indigo-900 text-white'
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -472,7 +477,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 </button>
                 <button
                   onClick={() => setStatusFilter('shipped')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                     statusFilter === 'shipped'
                       ? 'bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white'
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
@@ -483,11 +488,8 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               </div>
             </div>
 
-            {/* Parcel List (Scrollable Area) */}
-        <div
-          data-modal-scroll="true"
-          className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4"
-        >
+            {/* Parcel List */}
+            <div className="p-4 sm:p-6 space-y-4">
           {filteredParcels.length === 0 ? (
             <div className="text-center py-12 px-4">
               <Package className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
@@ -659,10 +661,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                   )}
 
                   {/* Card Bottom Actions */}
-                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0C1426]/80 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
+                  <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0C1426]/80 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                     <button
                       onClick={() => setExpandedParcelId(isExpanded ? null : parcel.id)}
-                      className="text-xs font-bold text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                      className="text-xs font-bold text-[#0B3D91] dark:text-blue-300 hover:text-[#082F70] dark:hover:text-blue-200 active:text-[#062254] dark:active:text-white flex items-center gap-1 cursor-pointer transition-colors min-h-[40px] sm:min-h-0"
                     >
                       <span>{isExpanded ? 'Hide Timeline' : 'View Status Timeline'}</span>
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -681,10 +683,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-xs flex items-center gap-1 transition-colors"
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#081226] hover:bg-slate-100 dark:hover:bg-slate-700 active:bg-slate-200 dark:active:bg-slate-600 text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white active:text-slate-950 dark:active:text-white font-semibold text-xs flex items-center justify-center gap-1 transition-colors min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0"
                         title="Share on WhatsApp"
                       >
-                        <Share2 className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                        <Share2 className="w-3.5 h-3.5 sm:w-3 sm:h-3 text-emerald-700 dark:text-emerald-400" />
                         <span className="hidden sm:inline">WhatsApp Receipt</span>
                       </a>
 
@@ -693,7 +695,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                           onClose();
                           onOpenBooking();
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-xs flex items-center gap-1 shadow-2xs transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] font-bold text-xs flex items-center gap-1 shadow-2xs transition-colors cursor-pointer min-h-[40px] sm:min-h-0 whitespace-nowrap"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Re-book Pickup</span>
@@ -704,8 +706,8 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               );
             })
           )}
-        </div>
-          </>
+            </div>
+          </div>
         ) : (
           /* Delivery Reports & Analytics View */
           <div
@@ -727,7 +729,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               </div>
 
               {/* Timeframe Filter Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1 sm:pb-0">
                 {[
                   { key: 'this_month', label: 'This Month' },
                   { key: 'past_6_months', label: 'Past 6 Months' },
@@ -738,7 +740,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                     key={tf.key}
                     type="button"
                     onClick={() => setReportTimeframe(tf.key as any)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
                       reportTimeframe === tf.key
                         ? 'bg-[#0B3D91] hover:bg-[#082F70] active:bg-[#062254] text-white hover:text-white active:text-white shadow-xs'
                         : 'bg-white dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-950 dark:hover:text-white active:bg-slate-200 dark:active:bg-slate-600 active:text-slate-950 dark:active:text-white border border-slate-200 dark:border-slate-700'
@@ -751,7 +753,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyReportStatement}
-                  className="px-3 py-1.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors ml-1"
+                  className="px-3 py-1.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:bg-[#C07200] text-[#060B16] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors ml-0 sm:ml-1 whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{copiedReport ? 'Copied' : 'Copy Statement'}</span>
@@ -955,7 +957,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
         )}
 
         {/* Footer info */}
-        <div className="p-4 bg-slate-50 dark:bg-[#0B1221] border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 shrink-0">
+        <div className="px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-50 dark:bg-[#0B1221] border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-slate-600 dark:text-slate-300 shrink-0">
           <p className="inline-flex flex-wrap items-center gap-1">
             <span>Daily Morning Delivery:</span>
             <strong className="text-slate-800 dark:text-slate-200 inline-flex items-center gap-1">

@@ -459,7 +459,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <div 
       id="auth-screen-backdrop"
-      className="fixed inset-0 z-[60] min-h-[100dvh] w-full flex flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain bg-[#060B16] transition-colors duration-300 select-none animate-in fade-in duration-300"
+      className="fixed inset-0 z-[60] min-h-[100dvh] w-full flex flex-col justify-between overflow-x-hidden overflow-y-auto overscroll-contain bg-[#060B16] transition-colors duration-300 animate-in fade-in duration-300"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-card-title"
@@ -477,7 +477,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       </div>
 
       {/* TOP HEADER: BRAND + CLOSE ACTION */}
-      <header className="relative z-20 w-full px-5 sm:px-8 py-5 sm:py-6 flex items-center justify-between border-b border-white/[0.06] bg-[#060B16]/70 backdrop-blur-sm">
+      <header className="relative z-20 w-full px-4 sm:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-4 sm:py-6 flex items-center justify-between border-b border-white/[0.06] bg-[#060B16]/70 backdrop-blur-sm">
         {/* Brand identity synced with landing page Header */}
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-lg bg-[#0B3D91] border border-white/10 text-white flex items-center justify-center shadow-sm">
@@ -495,17 +495,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close authentication"
-          className="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-slate-200 hover:text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/50"
+          className="w-11 h-11 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/25 text-slate-200 hover:text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FBBF24]/50"
         >
           <X className="w-4 h-4" />
         </button>
       </header>
 
       {/* CENTERED PORTAL CARD */}
-      <main className="relative z-20 flex-1 flex items-center justify-center px-4 py-6 sm:py-10 my-auto w-full">
+      <main className="relative z-20 flex-1 flex items-center justify-center px-4 py-6 sm:py-10 my-0 sm:my-auto w-full">
         <div 
           id="auth-glass-card"
-          className="w-full max-w-[420px] bg-white dark:bg-[#0B1221] rounded-xl border border-slate-200 dark:border-slate-800/90 shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-6 sm:p-8 transition-colors duration-300 relative overflow-hidden"
+          className="w-full max-w-[420px] bg-white dark:bg-[#0B1221] rounded-xl border border-slate-200 dark:border-slate-800/90 shadow-[0_24px_64px_rgba(0,0,0,0.55)] p-5 sm:p-8 transition-colors duration-300 relative overflow-hidden"
         >
           {/* Subtle Top Rim Loading Indicator */}
           {loading && (
@@ -1189,7 +1189,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       </main>
 
       {/* FOOTER */}
-      <footer className="relative z-20 w-full px-5 sm:px-8 py-4 flex items-center justify-between text-[11px] text-white/60">
+      <footer className="relative z-20 w-full px-5 sm:px-8 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col sm:flex-row items-center justify-between gap-1.5 text-center sm:text-left text-[11px] text-white/60">
         <p>Joshi Couriers Direct Logistics</p>
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />

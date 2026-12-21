@@ -153,6 +153,14 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
     const heroRect = heroEl.getBoundingClientRect();
     if (heroRect.width === 0 || heroRect.height === 0) return;
 
+    const wordNodes = heroEl.querySelectorAll<HTMLElement>('[data-adaptive-word]');
+    if (window.innerWidth < 1024) {
+      wordNodes.forEach((node) => {
+        node.style.textShadow = 'none';
+      });
+      return;
+    }
+
     if (!canvasRef.current) {
       canvasRef.current = document.createElement('canvas');
     }
@@ -211,7 +219,6 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
 
-    const wordNodes = heroEl.querySelectorAll<HTMLElement>('[data-adaptive-word]');
     wordNodes.forEach((node) => {
       const rect = node.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
@@ -299,8 +306,8 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       ref={heroRef}
       className="relative w-full overflow-hidden bg-[#060B16] text-white"
     >
-      {/* Full-bleed dawn corridor photograph: background is softly dimmed in-image while the van stays sharp and vivid */}
-      <div className="absolute inset-0 bg-[#040812]" aria-hidden="true">
+      {/* Full-bleed dawn corridor photograph (desktop): background is softly dimmed in-image while the van stays sharp and vivid */}
+      <div className="hidden lg:block absolute inset-0 bg-[#040812]" aria-hidden="true">
         <img
           ref={imgRef}
           src={heroCorridorImage}
@@ -311,25 +318,23 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           className="w-full h-full object-cover object-[70%_62%] opacity-100"
         />
         {/* Left-edge text contrast scrim that clears completely before the van */}
-        <div className="hidden lg:block absolute inset-0 bg-[linear-gradient(to_right,rgba(4,8,18,0.92)_0%,rgba(4,8,18,0.78)_35%,rgba(4,8,18,0.22)_50%,rgba(4,8,18,0)_60%)]" />
-        {/* Mobile/tablet scrim keeping copy sharp while leaving the van crisp */}
-        <div className="lg:hidden absolute inset-0 bg-[linear-gradient(to_bottom,rgba(4,8,18,0.88)_0%,rgba(4,8,18,0.62)_52%,rgba(4,8,18,0.12)_76%,rgba(4,8,18,0.82)_100%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(4,8,18,0.92)_0%,rgba(4,8,18,0.78)_35%,rgba(4,8,18,0.22)_50%,rgba(4,8,18,0)_60%)]" />
         {/* Subtle bottom fade only behind the 4-column schedule strip */}
-        <div className="hidden lg:block absolute inset-0 bg-[linear-gradient(to_top,rgba(4,8,18,0.84)_0%,rgba(4,8,18,0.38)_15%,rgba(4,8,18,0)_26%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(4,8,18,0.84)_0%,rgba(4,8,18,0.38)_15%,rgba(4,8,18,0)_26%)]" />
         {/* Light top edge scrim for seamless transition from sticky header */}
         <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#040812]/40 to-transparent" />
       </div>
 
       {/* Primary Hero Content */}
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 sm:pt-24 lg:pt-28 pb-12 sm:pb-16 lg:pb-20">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-10 sm:pt-16 lg:pt-28 pb-10 sm:pb-14 lg:pb-20">
         <div className="max-w-2xl">
-          <p className="jc-hero-rise text-sm font-semibold text-sky-200 tracking-wide mb-5">
+          <p className="jc-hero-rise text-xs sm:text-sm font-semibold text-sky-200 tracking-wide mb-4 sm:mb-5">
             <AdaptiveWords
               text={`Direct Jalna to Partur courier · ${CORRIDOR_FACTS.highway} · ${CORRIDOR_FACTS.distanceKm} km · ${CORRIDOR_FACTS.stopsCount} stops`}
             />
           </p>
 
-          <h1 className="jc-hero-rise font-display text-[clamp(2.45rem,5.4vw,4.3rem)] font-extrabold tracking-[-0.03em] leading-[1.05] text-white text-balance">
+          <h1 className="jc-hero-rise font-display text-[clamp(2.05rem,5.4vw,4.3rem)] font-extrabold tracking-[-0.03em] leading-[1.06] sm:leading-[1.05] text-white text-balance">
             <AdaptiveWords text="Jalna to Partur." />
             <br />
             <span className="text-[#FCD34D]">
@@ -337,7 +342,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
             </span>
           </h1>
 
-          <p className="jc-hero-rise mt-6 text-base sm:text-lg text-slate-100 leading-relaxed max-w-[56ch]">
+          <p className="jc-hero-rise mt-4 sm:mt-6 text-[15px] sm:text-lg text-slate-100 leading-relaxed max-w-[56ch]">
             <AdaptiveWords text="Confirm bookings in Jalna" />{' '}
             <strong className="font-bold text-white">
               <AdaptiveWords text={CORRIDOR_FACTS.bookingCutoff.toLowerCase()} />
@@ -351,13 +356,13 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
             />
           </p>
 
-          <div className="jc-hero-rise mt-9 space-y-3.5">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="jc-hero-rise mt-7 sm:mt-9 space-y-3.5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <button
                 type="button"
                 onClick={onOpenBooking}
                 id="hero-book-pickup-btn"
-                className="group hover-gleam min-h-[56px] sm:min-h-[58px] px-8 sm:px-9 py-3.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] text-[#050A14] font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(239,142,1,0.28)] hover:shadow-[0_14px_34px_rgba(239,142,1,0.38)] inline-flex items-center justify-center gap-2.5 transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#040812] focus-visible:ring-[#EF8E01]"
+                className="group hover-gleam w-full sm:w-auto min-h-[54px] sm:min-h-[58px] px-6 sm:px-9 py-3.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] text-[#050A14] font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(239,142,1,0.28)] hover:shadow-[0_14px_34px_rgba(239,142,1,0.38)] inline-flex items-center justify-center gap-2.5 transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#040812] focus-visible:ring-[#EF8E01]"
               >
                 <span>Book a Pickup Now</span>
                 <ArrowRight className="w-5 h-5 stroke-[2.75] transition-transform duration-150 group-hover:translate-x-1" />
@@ -380,14 +385,29 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           </div>
         </div>
 
+        {/* Mobile/Tablet Dedicated Unobscured Van Frame */}
+        <div className="lg:hidden jc-hero-rise relative -mx-4 sm:-mx-6 mt-7 sm:mt-9 overflow-hidden bg-[#040812]">
+          <div className="aspect-[16/10] w-full relative">
+            <img
+              src={heroCorridorImage}
+              alt="Joshi Couriers white Mahindra Maxximo minivan MH.21.V.6370 driving from Jalna to Partur at sunrise"
+              referrerPolicy="no-referrer"
+              loading="eager"
+              className="w-full h-full object-cover object-[72%_62%]"
+            />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#060B16] to-transparent" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#060B16] to-transparent" />
+          </div>
+        </div>
+
         {/* Full-Width Hairline Operational Facts Strip */}
-        <div className="jc-hero-rise mt-14 sm:mt-24 lg:mt-28 pt-7 border-t border-white/25 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+        <div className="jc-hero-rise mt-6 sm:mt-8 lg:mt-28 pt-6 lg:pt-7 border-t border-white/20 lg:border-white/25 grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-5 sm:gap-y-6">
           {HERO_FACTS.map((fact) => (
             <div key={fact.label} className="space-y-1">
               <p className="text-xs font-semibold text-slate-100">
                 <AdaptiveWords text={fact.label} />
               </p>
-              <p className="font-display text-lg sm:text-xl font-bold text-white tabular-nums tracking-tight">
+              <p className="font-display text-base sm:text-xl font-bold text-white tabular-nums tracking-tight">
                 <AdaptiveWords text={fact.value} />
               </p>
               <p className="text-xs font-medium text-slate-200">

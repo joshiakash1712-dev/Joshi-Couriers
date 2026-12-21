@@ -10,7 +10,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
 
   return (
     <footer className="bg-[#040812] text-slate-300 border-t border-white/10 w-full">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-14 sm:pt-16 pb-[max(3.5rem,env(safe-area-inset-bottom))] sm:pb-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-3">
             <a
@@ -26,12 +26,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
 
           <div className="lg:col-span-2 space-y-3">
             <h3 className="text-xs font-semibold text-white">Navigation</h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
-              <li><a href="#services" className="hover:text-white transition-colors">Services</a></li>
-              <li><a href="#delivery-routes" className="hover:text-white transition-colors">Routes</a></li>
-              <li><a href="#pricing" className="hover:text-white transition-colors">Pricing</a></li>
-              <li><a href="#faq" className="hover:text-white transition-colors">FAQs</a></li>
-              <li><a href="#contact" className="hover:text-white transition-colors">Contact</a></li>
+            <ul className="space-y-1 text-sm text-slate-400">
+              <li><a href="#services" className="py-1.5 inline-block hover:text-white transition-colors">Services</a></li>
+              <li><a href="#delivery-routes" className="py-1.5 inline-block hover:text-white transition-colors">Routes</a></li>
+              <li><a href="#pricing" className="py-1.5 inline-block hover:text-white transition-colors">Pricing</a></li>
+              <li><a href="#faq" className="py-1.5 inline-block hover:text-white transition-colors">FAQs</a></li>
+              <li><a href="#contact" className="py-1.5 inline-block hover:text-white transition-colors">Contact</a></li>
             </ul>
           </div>
 
@@ -55,18 +55,18 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
 
           <div className="lg:col-span-2 space-y-3">
             <h3 className="text-xs font-semibold text-white">Book directly</h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <ul className="space-y-1 text-sm text-slate-400">
               <li>
                 <button
                   type="button"
                   onClick={onOpenBooking}
-                  className="text-[#FBBF24] hover:underline underline-offset-4 font-semibold cursor-pointer"
+                  className="py-1.5 inline-block text-[#FBBF24] hover:underline underline-offset-4 font-semibold cursor-pointer"
                 >
                   Book a Pickup
                 </button>
               </li>
               <li>
-                <a href={CORRIDOR_FACTS.phoneHref} className="font-mono hover:text-white transition-colors tabular-nums">
+                <a href={CORRIDOR_FACTS.phoneHref} className="py-1.5 inline-block font-mono hover:text-white transition-colors tabular-nums">
                   {CORRIDOR_FACTS.phoneDisplay}
                 </a>
               </li>
@@ -75,7 +75,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
                   href={getWhatsAppBookingUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-white transition-colors"
+                  className="py-1.5 inline-block hover:text-white transition-colors"
                 >
                   WhatsApp Desk
                 </a>
@@ -103,15 +103,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
           </div>
         )}
 
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 text-center sm:text-left">
           <p>
             &copy; {new Date().getFullYear()} {CORRIDOR_FACTS.businessName} · Jalna to Partur Daily Service
           </p>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <button
               type="button"
               onClick={() => setPolicyView((prev) => (prev === 'terms' ? 'none' : 'terms'))}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-0 px-1 hover:text-slate-200 transition-colors cursor-pointer"
             >
               Service Terms
             </button>
@@ -120,14 +120,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
               onClick={() =>
                 setPolicyView((prev) => (prev === 'cancellation' ? 'none' : 'cancellation'))
               }
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-0 px-1 hover:text-slate-200 transition-colors cursor-pointer"
             >
               Cancellation Policy
             </button>
             <button
               type="button"
               onClick={() => setPolicyView((prev) => (prev === 'privacy' ? 'none' : 'privacy'))}
-              className="hover:text-slate-200 transition-colors cursor-pointer"
+              className="min-h-[40px] sm:min-h-0 px-1 hover:text-slate-200 transition-colors cursor-pointer"
             >
               Privacy Policy
             </button>

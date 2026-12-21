@@ -66,7 +66,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenBooking })
                 {COMMODITY_BASE_RATES.map((item) => (
                   <div
                     key={item.id}
-                    className="py-4 flex items-baseline justify-between gap-6"
+                    className="py-4 flex items-baseline justify-between gap-3 sm:gap-6"
                   >
                     <div>
                       <p className="text-sm sm:text-base font-medium text-white">
@@ -92,7 +92,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenBooking })
                 {WEIGHT_BRACKET_RATES.map((bracket) => (
                   <div
                     key={bracket.id}
-                    className="py-3.5 flex items-baseline justify-between gap-6"
+                    className="py-3.5 flex items-baseline justify-between gap-3 sm:gap-6"
                   >
                     <div>
                       <p className="text-sm sm:text-base font-medium text-white">
@@ -212,9 +212,9 @@ export const PricingSection: React.FC<PricingSectionProps> = ({ onOpenBooking })
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors text-center leading-snug"
               >
-                <MessageCircle className="w-4 h-4 text-emerald-400" />
+                <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                 <span>Custom quote for over 25 kg / multi-bundle</span>
               </a>
             </div>

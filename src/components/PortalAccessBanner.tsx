@@ -142,11 +142,11 @@ export const PortalAccessBanner: React.FC<PortalAccessBannerProps> = ({
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
                   <button
                     type="button"
                     onClick={onOpenCustomerParcels}
-                    className="group min-h-[48px] px-6 py-3 rounded-lg bg-[#0B3D91] hover:bg-[#082F70] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    className="group w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-lg bg-[#0B3D91] hover:bg-[#082F70] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Package className="w-4 h-4" />
                     <span>Open My Parcels</span>
@@ -156,7 +156,7 @@ export const PortalAccessBanner: React.FC<PortalAccessBannerProps> = ({
                   <button
                     type="button"
                     onClick={onOpenBooking}
-                    className="min-h-[48px] px-6 py-3 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] text-[#060B16] text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-lg bg-[#EF8E01] hover:bg-[#D88001] text-[#060B16] text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <span>Book a Pickup</span>
                   </button>
@@ -179,11 +179,11 @@ export const PortalAccessBanner: React.FC<PortalAccessBannerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-x-6 gap-y-3">
                   <button
                     type="button"
                     onClick={onOpenAuth}
-                    className="min-h-[48px] px-6 py-3 rounded-lg bg-[#0B3D91] hover:bg-[#082F70] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-lg bg-[#0B3D91] hover:bg-[#082F70] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <UserCheck className="w-4 h-4" />
                     <span>Sign In to My Parcels</span>
@@ -215,7 +215,7 @@ export const PortalAccessBanner: React.FC<PortalAccessBannerProps> = ({
                     </p>
                     <div className="divide-y divide-slate-200 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800 text-sm">
                       {SYNTHETIC_SAMPLE_SHIPMENTS.map((sample) => (
-                        <div key={sample.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                        <div key={sample.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <span className="font-mono text-xs font-semibold text-[#0B3D91] dark:text-blue-400 mr-2.5">
                               {sample.id}
@@ -227,9 +227,9 @@ export const PortalAccessBanner: React.FC<PortalAccessBannerProps> = ({
                               {sample.type}
                             </p>
                           </div>
-                          <div className="text-right text-xs">
+                          <div className="sm:text-right text-xs flex sm:block items-center justify-between gap-2">
                             <p className="font-medium text-slate-700 dark:text-slate-300">{sample.status}</p>
-                            <p className="font-mono text-emerald-700 dark:text-emerald-400 mt-0.5">{sample.fee}</p>
+                            <p className="font-mono text-emerald-700 dark:text-emerald-400 sm:mt-0.5">{sample.fee}</p>
                           </div>
                         </div>
                       ))}

@@ -18,6 +18,7 @@ html {
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -31,6 +32,7 @@ body {
   padding: 0;
   width: 100%;
   min-height: 100dvh;
+  overflow-x: clip;
   background-color: #F6F8FB;
   color: #0B1324;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -74,6 +76,23 @@ input,
 select,
 textarea {
   touch-action: manipulation;
+}
+
+/* Prevent iOS Safari forced viewport zoom on focused small form controls */
+@media (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 :root {
@@ -152,3 +171,28 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     animation: none !important;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #jc-print-sheet,
+  #jc-print-sheet * {
+    visibility: visible;
+  }
+  #jc-print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 16px;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  .jc-no-print {
+    display: none !important;
+  }
+}
+

@@ -77,13 +77,13 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 w-full bg-[#F6F8FB]/92 dark:bg-[#060B16]/92 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="flex items-center justify-between h-16 sm:h-[68px] gap-6 lg:gap-8">
+        <div className="flex items-center justify-between h-16 sm:h-[68px] gap-2 sm:gap-6 lg:gap-8">
           {/* Zone 1: Clean single-line brand wordmark */}
           <a
             href="#home"
             id="brand-logo"
             aria-label="Joshi Couriers Home"
-            className="font-display text-lg sm:text-[19px] font-extrabold tracking-tight text-[#0B1324] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] rounded-md"
+            className="font-display text-base sm:text-[19px] font-extrabold tracking-tight text-[#0B1324] dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] rounded-md"
           >
             Joshi <span className="text-[#0B3D91] dark:text-[#FBBF24]">Couriers</span>
           </a>
@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Theme, Account, Primary Action */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <ThemeToggle variant="header" className="hidden sm:flex" />
 
             {currentUser ? (
@@ -122,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
                   aria-label={`Account menu for ${currentUser.name}`}
                   aria-expanded={userDropdownOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center gap-2 px-2.5 py-2 min-h-[40px] rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91]"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-2 min-h-[44px] rounded-lg text-sm font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91]"
                 >
                   <span
                     className={`w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold shrink-0 ${
@@ -265,9 +265,10 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={onOpenBooking}
               id="header-book-pickup-btn"
-              className="hover-gleam inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 min-h-[40px] sm:min-h-[42px] rounded-lg text-sm font-bold text-[#060B16] bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF8E01]"
+              className="hover-gleam inline-flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2 min-h-[44px] sm:min-h-[42px] rounded-lg text-xs sm:text-sm font-bold text-[#060B16] bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF8E01]"
             >
-              <span>Book a Pickup</span>
+              <span className="hidden min-[380px]:inline">Book a Pickup</span>
+              <span className="min-[380px]:hidden">Book</span>
             </button>
 
             <button
@@ -290,7 +291,7 @@ export const Header: React.FC<HeaderProps> = ({
         <nav
           id="mobile-navigation-drawer"
           aria-label="Mobile Navigation"
-          className="lg:hidden bg-white dark:bg-[#0C1426] border-b border-slate-200 dark:border-slate-800 px-4 pt-4 pb-6 shadow-xl"
+          className="lg:hidden bg-white dark:bg-[#0C1426] border-b border-slate-200 dark:border-slate-800 px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain shadow-xl"
         >
           <div className="max-w-[1280px] mx-auto space-y-4">
             <div className="divide-y divide-slate-100 dark:divide-slate-800 border-y border-slate-200 dark:border-slate-800">

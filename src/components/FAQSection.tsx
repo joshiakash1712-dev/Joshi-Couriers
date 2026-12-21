@@ -160,7 +160,7 @@ export const FAQSection: React.FC<FAQSectionProps> = () => {
           <div
             role="tablist"
             aria-label="Questions and service policies"
-            className="inline-flex flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start lg:self-end shrink-0"
+            className="w-full lg:w-auto flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg self-start lg:self-end shrink-0"
           >
             {(
               [
@@ -182,7 +182,7 @@ export const FAQSection: React.FC<FAQSectionProps> = () => {
                   tabIndex={active ? 0 : -1}
                   onClick={() => setPrimaryTab(tab.id)}
                   onKeyDown={(e) => handlePrimaryTabKeyDown(e, idx)}
-                  className={`min-h-[38px] px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[38px] px-3.5 sm:px-4 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-white dark:bg-[#17233D] text-[#0B1324] dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-[#0B1324] dark:hover:text-white'
@@ -206,7 +206,7 @@ export const FAQSection: React.FC<FAQSectionProps> = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => setActiveCategory(cat.id)}
-                    className={`min-h-[36px] px-3 py-1 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[44px] sm:min-h-[36px] px-3 py-1 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                       active
                         ? 'border-[#0B3D91] dark:border-[#FBBF24] text-[#0B1324] dark:text-white font-semibold'
                         : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-[#0B1324] dark:hover:text-white'
@@ -232,7 +232,7 @@ export const FAQSection: React.FC<FAQSectionProps> = () => {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => handleToggleItem(faq.id)}
-                      className="w-full min-h-[60px] py-5 flex items-start sm:items-center justify-between gap-6 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] rounded-sm"
+                      className="w-full min-h-[60px] py-5 flex items-start sm:items-center justify-between gap-3 sm:gap-6 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] rounded-sm"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4 min-w-0">
                         <span className="font-mono text-xs text-slate-400 tabular-nums shrink-0">
