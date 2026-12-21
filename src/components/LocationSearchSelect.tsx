@@ -167,15 +167,15 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
     <div className="relative flex-1 flex flex-col h-full" ref={containerRef}>
       {/* Label with details */}
       <div className="flex items-center justify-between gap-2 mb-1.5 min-h-[20px]">
-        <label htmlFor={id} className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 min-w-0 truncate">
+        <label htmlFor={id} className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1 min-w-0">
           <span className="truncate">{label}</span>
           {required && <span className="text-red-500 dark:text-red-400 shrink-0">*</span>}
         </label>
         {sublabel ? (
-          <span className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap shrink-0">{sublabel}</span>
+          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium whitespace-nowrap shrink-0">{sublabel}</span>
         ) : (
-          <span className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 font-semibold whitespace-nowrap shrink-0">
-            {currentLocation.taluka} • {currentLocation.distanceKm} km
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-semibold whitespace-nowrap shrink-0 tabular-nums">
+            {currentLocation.distanceKm} km
           </span>
         )}
       </div>
@@ -188,7 +188,7 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         onKeyDown={handleKeyDown}
-        className={`w-full flex-1 min-h-[68px] flex items-center justify-between text-left px-3.5 py-3 rounded-lg border transition-colors active:scale-[0.99] touch-manipulation cursor-pointer ${
+        className={`w-full flex-1 min-h-[70px] flex items-center justify-between text-left px-3.5 py-3 rounded-lg border transition-colors active:scale-[0.99] touch-manipulation cursor-pointer ${
           isOpen
             ? 'border-[#0B3D91] dark:border-[#FBBF24] ring-2 ring-[#0B3D91]/20 dark:ring-[#FBBF24]/25 bg-blue-50/40 dark:bg-[#081226] text-[#0B1324] dark:text-white shadow-sm'
             : 'border-slate-300 dark:border-slate-700/80 bg-[#F6F8FB] dark:bg-[#081226] text-[#0B1324] dark:text-white hover:border-slate-400 dark:hover:border-slate-500 hover:bg-white dark:hover:bg-[#0C1426] shadow-2xs'
@@ -220,21 +220,20 @@ export const LocationSearchSelect: React.FC<LocationSearchSelectProps> = ({
                 {currentLocation.name}
               </span>
               {currentLocation.type === 'hub' && (
-                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-[#0B3D91]/50 text-[#0B3D91] dark:text-blue-200 px-1.5 py-0.5 rounded">
+                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-blue-100 dark:bg-[#0B3D91]/50 text-[#0B3D91] dark:text-blue-200 px-1.5 py-0.5 rounded whitespace-nowrap">
                   Hub
                 </span>
               )}
               {currentLocation.type === 'junction' && (
-                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/70 text-[#9A5200] dark:text-[#FBBF24] px-1.5 py-0.5 rounded">
+                <span className="shrink-0 text-[9px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-950/70 text-[#9A5200] dark:text-[#FBBF24] px-1.5 py-0.5 rounded whitespace-nowrap">
                   Junction
                 </span>
               )}
             </div>
 
-            <div className="text-[11px] text-slate-600 dark:text-slate-400 flex items-center gap-1.5 font-medium min-w-0">
+            <div className="text-[11px] text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium min-w-0">
               <span className="truncate">{currentLocation.marathiName}</span>
-              <span className="text-slate-400 dark:text-slate-600 shrink-0">•</span>
-              <span className="font-mono shrink-0 text-slate-700 dark:text-slate-300">
+              <span className="font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
                 PIN {currentLocation.pincode}
               </span>
             </div>

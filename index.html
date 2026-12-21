@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="dark scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -14,23 +14,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-      (function() {
-        try {
-          var stored = localStorage.getItem('joshi_theme_preference') || localStorage.getItem('theme');
-          var isLight = stored === 'light';
-          if (isLight) {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.style.colorScheme = 'light';
-          } else {
-            document.documentElement.classList.add('dark');
-            document.documentElement.style.colorScheme = 'dark';
-          }
-        } catch (e) {}
-      })();
-    </script>
   </head>
-  <body class="antialiased bg-[#F6F8FB] dark:bg-[#060B16] text-[#0B1324] dark:text-[#F1F5F9] selection:bg-[#EF8E01]/25 selection:text-[#0B1324] dark:selection:text-white">
+  <body class="antialiased bg-[#060B16] text-[#F1F5F9] selection:bg-[#EF8E01]/25 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

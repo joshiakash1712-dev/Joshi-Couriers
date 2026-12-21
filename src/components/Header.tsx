@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { useAuthParcel } from '../context/AuthParcelContext';
 import { useParcelNotifications } from '../context/NotificationContext';
-import { ThemeToggle } from './ThemeToggle';
 import { CORRIDOR_FACTS, getWhatsAppBookingUrl } from '../data/schedule';
 
 interface HeaderProps {
@@ -109,9 +108,8 @@ export const Header: React.FC<HeaderProps> = ({
             ))}
           </nav>
 
-          {/* Zone 3: Theme, Account, Primary Action */}
+          {/* Zone 3: Account, Primary Action */}
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <ThemeToggle variant="header" className="hidden sm:flex" />
 
             {currentUser ? (
               <div className="relative shrink-0" ref={dropdownRef}>
@@ -348,8 +346,6 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
               )}
             </div>
-
-            <ThemeToggle variant="drawer" />
 
             {currentUser && (
               <div className="flex flex-col gap-2">

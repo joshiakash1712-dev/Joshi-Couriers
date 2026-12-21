@@ -63,7 +63,6 @@ import {
   apiUpdateFinancialTransaction,
   apiUpdateSavedReceiver,
 } from '../lib/api';
-import { ThemeToggle } from './ThemeToggle';
 import { OverviewView } from './admin/OverviewView';
 import { ManifestView } from './admin/ManifestView';
 import { ApprovalView, DailyPickupView, TripSheetView } from './admin/WorkflowViews';
@@ -853,7 +852,6 @@ export const AdminDashboardModal: React.FC<AdminDashboardModalProps> = ({
               {currentUser?.role || 'staff'} · MH21 V 6370
             </p>
           </div>
-          <ThemeToggle />
         </div>
         <button
           type="button"

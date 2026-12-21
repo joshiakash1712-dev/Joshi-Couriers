@@ -101,11 +101,11 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
     text += `*Generated On:* ${new Date().toLocaleDateString('en-IN')}\n`;
     text += `-------------------------------------------\n`;
     text += `Total Parcels Booked: ${rep.totalOrders}\n`;
+    text += `Total Approved Parcels: ${waitingInPeriod + pickedInPeriod + deliveredInPeriod}\n`;
     text += `Total Logistics Spend: ₹${rep.totalSpend}\n`;
-    text += `- Pending (Awaiting Admin Approval): ${pendingInPeriod}\n`;
-    text += `- Waiting (Approved, Waiting for Pickup): ${waitingInPeriod}\n`;
-    text += `- Picked (Parcel Picked Up): ${pickedInPeriod}\n`;
-    text += `- Delivered (Safely Delivered): ${deliveredInPeriod}\n`;
+    text += `- Pending / Waiting (Unapproved by Admin): ${pendingInPeriod}\n`;
+    text += `- Picked (Approved, Not Yet Delivered): ${waitingInPeriod + pickedInPeriod} / ${waitingInPeriod + pickedInPeriod + deliveredInPeriod}\n`;
+    text += `- Delivered (Safely Delivered): ${deliveredInPeriod} / ${waitingInPeriod + pickedInPeriod + deliveredInPeriod}\n`;
     text += `-------------------------------------------\n`;
     text += `Monthly Delivery Summary:\n`;
     rep.monthlyTrend.forEach((m) => {
@@ -169,7 +169,10 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
   // Filter parcels
   const filteredParcels = userParcels.filter(p => {
     const canonical = normalizeToBusinessStatus(p.status);
-    if (statusFilter !== 'all' && canonical !== statusFilter) return false;
+    if (statusFilter === 'pending_approval' && canonical !== 'pending_approval') return false;
+    if (statusFilter === 'picked' && canonical !== 'ordered' && canonical !== 'picked') return false;
+    if (statusFilter === 'ordered' && canonical !== 'ordered') return false;
+    if (statusFilter === 'shipped' && canonical !== 'shipped') return false;
 
     // Search query
     if (searchQuery.trim()) {
@@ -195,11 +198,27 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
     return true;
   });
 
+  // Unapproved bookings stay in Pending / Waiting; approved total drives Picked & Delivered ratios
   const pendingCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'pending_approval').length;
   const waitingCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'ordered').length;
-  const pickedCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'picked').length;
+  const rawPickedCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'picked').length;
+  const pickedCount = waitingCount + rawPickedCount;
   const deliveredCount = userParcels.filter(p => normalizeToBusinessStatus(p.status) === 'shipped').length;
+  const approvedCount = pickedCount + deliveredCount;
   const totalFreight = userParcels.reduce((sum, p) => sum + p.fare, 0);
+
+  // Period metrics aligned with the same approved-total rules for the Reports tab
+  const periodPendingCount = clientReport.ordersInPeriod.filter(
+    (p) => normalizeToBusinessStatus(p.status) === 'pending_approval'
+  ).length;
+  const periodPickedCount = clientReport.ordersInPeriod.filter((p) => {
+    const status = normalizeToBusinessStatus(p.status);
+    return status === 'ordered' || status === 'picked';
+  }).length;
+  const periodDeliveredCount = clientReport.ordersInPeriod.filter(
+    (p) => normalizeToBusinessStatus(p.status) === 'shipped'
+  ).length;
+  const periodApprovedCount = periodPickedCount + periodDeliveredCount;
 
   return (
     <div
@@ -303,12 +322,22 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                   <span className="text-slate-600 dark:text-slate-400 font-medium inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-[#0B3D91] dark:text-[#FBBF24] shrink-0" />
-                    <span>Phone: <strong className="font-mono text-[#0B1324] dark:text-slate-100">{currentUser.phone}</strong></span>
+                    <span>
+                      Phone:{' '}
+                      <strong className="font-mono text-[#0B1324] dark:text-slate-100">
+                        {currentUser.phone?.trim() || 'Not set'}
+                      </strong>
+                    </span>
                   </span>
                   <span className="hidden sm:inline text-slate-300 dark:text-slate-700">|</span>
                   <span className="text-slate-600 dark:text-slate-400 font-medium hidden sm:inline-flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#EF8E01] shrink-0" />
-                    <span>Default Pickup: <strong className="text-[#0B1324] dark:text-slate-100">{currentUser.defaultAddress}</strong></span>
+                    <span>
+                      Default Pickup:{' '}
+                      <strong className="text-[#0B1324] dark:text-slate-100">
+                        {currentUser.defaultAddress?.trim() || 'Not set'}
+                      </strong>
+                    </span>
                   </span>
                 </div>
               ) : (
@@ -370,40 +399,56 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Pending / Waiting
                 </span>
-                <span className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-300 mt-0.5 block">
-                  {pendingCount} / {waitingCount}
+                <span className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-300 mt-0.5 block tabular-nums">
+                  {pendingCount}
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Approval &amp; pickup queue</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                  Awaiting admin approval
+                </span>
               </div>
 
               <div className="bg-white dark:bg-[#081226] p-3 rounded-xl border border-indigo-200 dark:border-indigo-800/60 shadow-2xs">
                 <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider block">
                   Picked
                 </span>
-                <span className="text-xl sm:text-2xl font-bold text-indigo-800 dark:text-indigo-200 mt-0.5 block">
-                  {pickedCount}
+                <span className="text-xl sm:text-2xl font-bold text-indigo-800 dark:text-indigo-200 mt-0.5 block tabular-nums">
+                  {pickedCount}{' '}
+                  <span className="text-base sm:text-lg font-semibold text-slate-500 dark:text-slate-400">
+                    / {approvedCount}
+                  </span>
                 </span>
-                <span className="text-[10px] text-indigo-600 dark:text-indigo-400/80 font-medium">Tomorrow 6:30-8:30 AM drop</span>
+                <span className="text-[10px] text-indigo-600 dark:text-indigo-400/80 font-medium">
+                  Approved, not yet delivered
+                </span>
               </div>
 
               <div className="bg-white dark:bg-[#081226] p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 shadow-2xs">
                 <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">
                   Delivered
                 </span>
-                <span className="text-xl sm:text-2xl font-bold text-emerald-800 dark:text-emerald-300 mt-0.5 block">
-                  {deliveredCount}
+                <span className="text-xl sm:text-2xl font-bold text-emerald-800 dark:text-emerald-300 mt-0.5 block tabular-nums">
+                  {deliveredCount}{' '}
+                  <span className="text-base sm:text-lg font-semibold text-slate-500 dark:text-slate-400">
+                    / {approvedCount}
+                  </span>
                 </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">Delivered safely at receiver</span>
+                <span className="text-[10px] text-emerald-600 dark:text-emerald-400/80 font-medium">
+                  {approvedCount > 0
+                    ? `${Math.round((deliveredCount / approvedCount) * 100)}% of approved delivered`
+                    : 'No approved parcels yet'}
+                </span>
               </div>
 
               <div className="bg-white dark:bg-[#081226] p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 shadow-2xs">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   Total Freight Value
                 </span>
-                <span className="text-xl sm:text-2xl font-bold text-[#0B3D91] dark:text-blue-400 mt-0.5 block">
+                <span className="text-xl sm:text-2xl font-bold text-[#0B3D91] dark:text-blue-400 mt-0.5 block tabular-nums">
                   ₹{totalFreight}
                 </span>
                 <span className="text-[10px] text-slate-400 dark:text-slate-500 inline-flex items-center gap-1">
+                  <span>{approvedCount} approved</span>
+                  <span>·</span>
                   <span>Jalna</span>
                   <ArrowRight className="w-3 h-3 text-[#EF8E01]" />
                   <span>Partur</span>
@@ -453,17 +498,7 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                       : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
                   }`}
                 >
-                  Pending ({pendingCount})
-                </button>
-                <button
-                  onClick={() => setStatusFilter('ordered')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] sm:min-h-0 ${
-                    statusFilter === 'ordered'
-                      ? 'bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white'
-                      : 'bg-slate-100 dark:bg-[#081226] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  Waiting ({waitingCount})
+                  Pending / Waiting ({pendingCount})
                 </button>
                 <button
                   onClick={() => setStatusFilter('picked')}
@@ -766,13 +801,13 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
               <div className="p-4 rounded-lg bg-white dark:bg-[#081226] border border-slate-200 dark:border-slate-700 shadow-2xs">
                 <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-xs font-semibold">
                   <Package className="w-4 h-4 text-[#0B3D91]" />
-                  <span>Total Ordered</span>
+                  <span>Approved Parcels</span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 block">
-                  {clientReport.totalOrders}
+                <span className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 block tabular-nums">
+                  {periodApprovedCount}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                  Consignments booked
+                  {periodPendingCount} awaiting approval
                 </span>
               </div>
 
@@ -781,11 +816,11 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                   <TrendingUp className="w-4 h-4 text-emerald-600" />
                   <span>Total Freight</span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-bold text-[#0B3D91] dark:text-blue-400 mt-1 block">
+                <span className="text-2xl sm:text-3xl font-bold text-[#0B3D91] dark:text-blue-400 mt-1 block tabular-nums">
                   ₹{clientReport.totalSpend}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                  Logistics investment
+                  Logistics value in period
                 </span>
               </div>
 
@@ -794,26 +829,32 @@ export const CustomerParcelsModal: React.FC<CustomerParcelsModalProps> = ({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>Delivered</span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-bold text-emerald-800 dark:text-emerald-300 mt-1 block">
-                  {clientReport.shippedCount}
+                <span className="text-2xl sm:text-3xl font-bold text-emerald-800 dark:text-emerald-300 mt-1 block tabular-nums">
+                  {periodDeliveredCount}{' '}
+                  <span className="text-lg sm:text-xl font-semibold text-slate-500 dark:text-slate-400">
+                    / {periodApprovedCount}
+                  </span>
                 </span>
                 <span className="text-[11px] text-emerald-600 dark:text-emerald-400 block mt-0.5">
-                  {clientReport.totalOrders > 0
-                    ? `${Math.round((clientReport.shippedCount / clientReport.totalOrders) * 100)}% delivered safely`
-                    : 'Delivered to receiver'}
+                  {periodApprovedCount > 0
+                    ? `${Math.round((periodDeliveredCount / periodApprovedCount) * 100)}% of approved delivered`
+                    : 'No approved parcels yet'}
                 </span>
               </div>
 
-              <div className="p-4 rounded-lg bg-white dark:bg-[#081226] border border-blue-200 dark:border-blue-800/60 shadow-2xs">
-                <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-xs font-semibold">
-                  <Truck className="w-4 h-4 text-blue-600" />
-                  <span>Pending, Waiting &amp; Picked</span>
+              <div className="p-4 rounded-lg bg-white dark:bg-[#081226] border border-indigo-200 dark:border-indigo-800/60 shadow-2xs">
+                <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 text-xs font-semibold">
+                  <Truck className="w-4 h-4 text-indigo-500" />
+                  <span>Picked</span>
                 </div>
-                <span className="text-2xl sm:text-3xl font-bold text-blue-800 dark:text-blue-300 mt-1 block">
-                  {clientReport.orderedCount + clientReport.pickedCount}
+                <span className="text-2xl sm:text-3xl font-bold text-indigo-800 dark:text-indigo-200 mt-1 block tabular-nums">
+                  {periodPickedCount}{' '}
+                  <span className="text-lg sm:text-xl font-semibold text-slate-500 dark:text-slate-400">
+                    / {periodApprovedCount}
+                  </span>
                 </span>
-                <span className="text-[11px] text-blue-600 dark:text-blue-400 block mt-0.5">
-                  {clientReport.orderedCount} pending or waiting, {clientReport.pickedCount} picked
+                <span className="text-[11px] text-indigo-600 dark:text-indigo-400 block mt-0.5">
+                  Approved, not yet delivered
                 </span>
               </div>
             </div>

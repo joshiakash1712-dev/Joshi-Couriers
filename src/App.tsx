@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { ThemeProvider } from './context/ThemeContext';
 import { AuthParcelProvider, useAuthParcel } from './context/AuthParcelContext';
 import { ToastProvider } from './context/ToastContext';
 import { NotificationProvider } from './context/NotificationContext';
@@ -44,7 +43,7 @@ function MainApp() {
   }, []);
 
   return (
-    <div className="min-h-[100dvh] bg-[#F6F8FB] dark:bg-[#060B16] text-[#0B1324] dark:text-[#F1F5F9] flex flex-col antialiased w-full max-w-full transition-colors duration-200">
+    <div className="min-h-[100dvh] bg-[#060B16] text-[#F1F5F9] flex flex-col antialiased w-full max-w-full">
       <div
         id="app-page-shell"
         inert={isAnyModalOpen || undefined}
@@ -133,15 +132,13 @@ function MainApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <AuthParcelProvider>
-          <ToastProvider>
-            <NotificationProvider>
-              <MainApp />
-            </NotificationProvider>
-          </ToastProvider>
-        </AuthParcelProvider>
-      </ThemeProvider>
+      <AuthParcelProvider>
+        <ToastProvider>
+          <NotificationProvider>
+            <MainApp />
+          </NotificationProvider>
+        </ToastProvider>
+      </AuthParcelProvider>
     </ErrorBoundary>
   );
 }
