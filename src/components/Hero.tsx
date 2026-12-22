@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { gsap, useGSAP } from '../lib/gsap';
 import heroCorridorImage from '../assets/images/hero_maxximo_final_1797803683036.jpg';
+import heroMobileImage from '../assets/images/hero_maxximo_mobile.jpg';
 import { CORRIDOR_FACTS } from '../data/schedule';
 
 interface HeroProps {
@@ -62,13 +63,14 @@ function computeScrimAlpha(
       bottomAlpha = lerp(0.38, 0, (yFromBottom - 0.15) / 0.11);
     alpha = 1 - (1 - alpha) * (1 - bottomAlpha);
   } else {
-    // Matches lg:hidden top-to-bottom scrim for mobile/tablet full-bleed hero
+    // Matches lg:hidden gentle top-to-bottom scrim for dedicated 9:16 portrait mobile hero
     const yr = height > 0 ? hy / height : 0;
     let mobileAlpha = 0;
-    if (yr <= 0.36) mobileAlpha = lerp(0.82, 0.68, yr / 0.36);
-    else if (yr <= 0.62) mobileAlpha = lerp(0.68, 0.28, (yr - 0.36) / 0.26);
-    else if (yr <= 0.8) mobileAlpha = lerp(0.28, 0.52, (yr - 0.62) / 0.18);
-    else mobileAlpha = lerp(0.52, 0.9, (yr - 0.8) / 0.2);
+    if (yr <= 0.34) mobileAlpha = lerp(0.58, 0.38, yr / 0.34);
+    else if (yr <= 0.5) mobileAlpha = lerp(0.38, 0.08, (yr - 0.34) / 0.16);
+    else if (yr <= 0.64) mobileAlpha = lerp(0.08, 0, (yr - 0.5) / 0.14);
+    else if (yr <= 0.78) mobileAlpha = lerp(0, 0.22, (yr - 0.64) / 0.14);
+    else mobileAlpha = lerp(0.22, 0.88, (yr - 0.78) / 0.22);
     alpha = 1 - (1 - alpha) * (1 - mobileAlpha);
   }
 
@@ -142,20 +144,22 @@ const AdaptiveWords: React.FC<AdaptiveWordsProps> = ({ text, tone = 'white' }) =
 
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
   const heroRef = useRef<HTMLElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const desktopImgRef = useRef<HTMLImageElement>(null);
+  const mobileImgRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
 
   const updateWordShadows = useCallback(() => {
     const heroEl = heroRef.current;
-    const imgEl = imgRef.current;
+    const isDesktop = window.innerWidth >= 1024;
+    const isTablet = window.innerWidth >= 640 && !isDesktop;
+    const imgEl = isDesktop ? desktopImgRef.current : mobileImgRef.current;
     if (!heroEl || !imgEl || !imgEl.complete || imgEl.naturalWidth === 0) return;
 
     const heroRect = heroEl.getBoundingClientRect();
     if (heroRect.width === 0 || heroRect.height === 0) return;
 
     const wordNodes = heroEl.querySelectorAll<HTMLElement>('[data-adaptive-word]');
-    const isDesktop = window.innerWidth >= 1024;
 
     if (!canvasRef.current) {
       canvasRef.current = document.createElement('canvas');
@@ -182,14 +186,14 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       return;
     }
 
-    // Replicate object-cover + object-[68%_55%] (mobile) / object-[70%_62%] (desktop)
+    // Replicate object-cover + object-[72%_52%] (mobile) / object-[72%_58%] (tablet) / object-[70%_62%] (desktop)
     const natW = imgEl.naturalWidth;
     const natH = imgEl.naturalHeight;
     const coverScale = Math.max(heroRect.width / natW, heroRect.height / natH);
     const drawW = natW * coverScale;
     const drawH = natH * coverScale;
-    const posX = isDesktop ? 0.7 : 0.68;
-    const posY = isDesktop ? 0.62 : 0.55;
+    const posX = isDesktop ? 0.7 : 0.72;
+    const posY = isDesktop ? 0.62 : isTablet ? 0.58 : 0.52;
     const offsetX = (heroRect.width - drawW) * posX;
     const offsetY = (heroRect.height - drawH) * posY;
 
@@ -304,19 +308,28 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       ref={heroRef}
       className="relative w-full overflow-hidden bg-[#060B16] text-white"
     >
-      {/* Full-bleed dawn corridor photograph across mobile, tablet, and desktop */}
+      {/* Full-bleed dawn corridor photograph: portrait 9:16 on mobile/tablet, landscape on desktop */}
       <div className="absolute inset-0 bg-[#040812]" aria-hidden="true">
         <img
-          ref={imgRef}
+          ref={mobileImgRef}
+          src={heroMobileImage}
+          alt="Joshi Couriers white Mahindra Maxximo minivan driving from Jalna to Partur at sunrise"
+          referrerPolicy="no-referrer"
+          loading="eager"
+          onLoad={scheduleUpdate}
+          className="lg:hidden w-full h-full object-cover object-[72%_52%] sm:object-[72%_58%] opacity-100"
+        />
+        <img
+          ref={desktopImgRef}
           src={heroCorridorImage}
           alt="Joshi Couriers white Mahindra Maxximo minivan driving from Jalna to Partur at sunrise"
           referrerPolicy="no-referrer"
           loading="eager"
           onLoad={scheduleUpdate}
-          className="w-full h-full object-cover object-[68%_55%] lg:object-[70%_62%] opacity-100"
+          className="hidden lg:block w-full h-full object-cover object-[70%_62%] opacity-100"
         />
-        {/* Mobile/tablet vertical scrim: keeps headline crisp while revealing sunrise & van behind the hero */}
-        <div className="lg:hidden absolute inset-0 bg-[linear-gradient(to_bottom,rgba(4,8,18,0.82)_0%,rgba(4,8,18,0.68)_36%,rgba(4,8,18,0.28)_62%,rgba(4,8,18,0.52)_80%,rgba(4,8,18,0.9)_100%)]" />
+        {/* Mobile/tablet gentle vertical scrim: preserves dark sky readability and leaves sunrise + van vivid */}
+        <div className="lg:hidden absolute inset-0 bg-[linear-gradient(to_bottom,rgba(4,8,18,0.58)_0%,rgba(4,8,18,0.38)_34%,rgba(4,8,18,0.08)_50%,rgba(4,8,18,0)_64%,rgba(4,8,18,0.22)_78%,rgba(4,8,18,0.88)_100%)]" />
         {/* Desktop left-edge text contrast scrim that clears completely before the van */}
         <div className="hidden lg:block absolute inset-0 bg-[linear-gradient(to_right,rgba(4,8,18,0.92)_0%,rgba(4,8,18,0.78)_35%,rgba(4,8,18,0.22)_50%,rgba(4,8,18,0)_60%)]" />
         {/* Desktop subtle bottom fade only behind the 4-column schedule strip */}
@@ -326,9 +339,9 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
       </div>
 
       {/* Primary Hero Content */}
-      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-10 sm:pt-16 lg:pt-28 pb-10 sm:pb-14 lg:pb-20">
+      <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pt-7 sm:pt-12 lg:pt-28 pb-6 sm:pb-10 lg:pb-20 min-h-[calc(100dvh-64px)] lg:min-h-0 flex flex-col justify-between lg:block">
         <div className="max-w-2xl">
-          <p className="jc-hero-rise text-xs sm:text-sm font-semibold text-sky-200 tracking-wide mb-4 sm:mb-5">
+          <p className="jc-hero-rise text-xs sm:text-sm font-semibold text-sky-200 tracking-wide mb-3 sm:mb-4 lg:mb-5">
             <AdaptiveWords
               text={`Direct Jalna to Partur courier · ${CORRIDOR_FACTS.highway} · ${CORRIDOR_FACTS.distanceKm} km · ${CORRIDOR_FACTS.stopsCount} stops`}
             />
@@ -342,7 +355,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
             </span>
           </h1>
 
-          <p className="jc-hero-rise mt-4 sm:mt-6 text-[15px] sm:text-lg text-slate-100 leading-relaxed max-w-[56ch]">
+          <p className="jc-hero-rise mt-3 sm:mt-5 lg:mt-6 text-[15px] sm:text-lg text-slate-100 leading-relaxed max-w-[56ch]">
             <AdaptiveWords text="Confirm bookings in Jalna" />{' '}
             <strong className="font-bold text-white">
               <AdaptiveWords text={CORRIDOR_FACTS.bookingCutoff.toLowerCase()} />
@@ -356,13 +369,13 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
             />
           </p>
 
-          <div className="jc-hero-rise mt-7 sm:mt-9 space-y-3.5">
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="jc-hero-rise mt-5 sm:mt-7 lg:mt-9 space-y-2.5 lg:space-y-3.5">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:gap-y-3">
               <button
                 type="button"
                 onClick={onOpenBooking}
                 id="hero-book-pickup-btn"
-                className="group hover-gleam w-full sm:w-auto min-h-[54px] sm:min-h-[58px] px-6 sm:px-9 py-3.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] text-[#050A14] font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(239,142,1,0.28)] hover:shadow-[0_14px_34px_rgba(239,142,1,0.38)] inline-flex items-center justify-center gap-2.5 transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#040812] focus-visible:ring-[#EF8E01]"
+                className="group hover-gleam w-full sm:w-auto min-h-[50px] sm:min-h-[54px] lg:min-h-[58px] px-6 sm:px-9 py-3 lg:py-3.5 rounded-xl bg-[#EF8E01] hover:bg-[#D88001] active:scale-[0.98] text-[#050A14] font-extrabold text-base sm:text-lg shadow-[0_10px_28px_rgba(239,142,1,0.28)] hover:shadow-[0_14px_34px_rgba(239,142,1,0.38)] inline-flex items-center justify-center gap-2.5 transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#040812] focus-visible:ring-[#EF8E01]"
               >
                 <span>Book a Pickup Now</span>
                 <ArrowRight className="w-5 h-5 stroke-[2.75] transition-transform duration-150 group-hover:translate-x-1" />
@@ -385,8 +398,11 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking }) => {
           </div>
         </div>
 
+        {/* Breathing window on mobile/tablet so the sunrise and white van stay clearly visible between copy and schedule strip */}
+        <div className="lg:hidden flex-1 min-h-[210px] sm:min-h-[260px]" aria-hidden="true" />
+
         {/* Full-Width Hairline Operational Facts Strip */}
-        <div className="jc-hero-rise mt-14 sm:mt-20 lg:mt-28 pt-6 lg:pt-7 border-t border-white/25 grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-5 sm:gap-y-6">
+        <div className="jc-hero-rise pt-4 sm:pt-5 lg:pt-7 lg:mt-28 border-t border-white/25 grid grid-cols-2 lg:grid-cols-4 gap-x-5 sm:gap-x-8 gap-y-4 sm:gap-y-5 lg:gap-y-6">
           {HERO_FACTS.map((fact) => (
             <div key={fact.label} className="space-y-1">
               <p className="text-xs font-semibold text-slate-100">
